@@ -1,0 +1,42 @@
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export interface Entity extends Position {
+  radius: number;
+  health: number;
+  maxHealth: number;
+}
+
+export interface Player extends Entity {
+  speed: number;
+  level: number;
+  xp: number;
+  xpToNextLevel: number;
+  damage: number;
+  attackSpeed: number;
+  attackRange: number;
+}
+
+export interface Enemy extends Entity {
+  speed: number;
+  damage: number;
+  xpValue: number;
+}
+
+export interface Projectile extends Position {
+  radius: number;
+  damage: number;
+  speed: number;
+  angle: number;
+  targetId?: string;
+}
+
+export interface Upgrade {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  apply: (player: Player) => Player;
+}
