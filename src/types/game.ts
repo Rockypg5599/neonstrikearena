@@ -23,6 +23,8 @@ export interface Enemy extends Entity {
   speed: number;
   damage: number;
   xpValue: number;
+  type: "basic" | "fast" | "tank" | "elite";
+  color: string;
 }
 
 export interface Projectile extends Position {

@@ -1,5 +1,73 @@
 import { Player, Enemy, Projectile, Position, Upgrade } from "@/types/game";
 
+export interface EnemyType {
+  type: "basic" | "fast" | "tank" | "elite";
+  color: string;
+  radiusMultiplier: number;
+  healthMultiplier: number;
+  speedMultiplier: number;
+  damageMultiplier: number;
+  xpMultiplier: number;
+  spawnWeight: number; // Higher = more common
+}
+
+export const ENEMY_TYPES: EnemyType[] = [
+  {
+    type: "basic",
+    color: "#ff00ff", // Magenta
+    radiusMultiplier: 1,
+    healthMultiplier: 1,
+    speedMultiplier: 1,
+    damageMultiplier: 1,
+    xpMultiplier: 1,
+    spawnWeight: 50, // Most common
+  },
+  {
+    type: "fast",
+    color: "#00ffff", // Cyan
+    radiusMultiplier: 0.8,
+    healthMultiplier: 0.6,
+    speedMultiplier: 1.8,
+    damageMultiplier: 0.8,
+    xpMultiplier: 1.3,
+    spawnWeight: 25,
+  },
+  {
+    type: "tank",
+    color: "#ff0000", // Red
+    radiusMultiplier: 1.5,
+    healthMultiplier: 3,
+    speedMultiplier: 0.5,
+    damageMultiplier: 1.5,
+    xpMultiplier: 2,
+    spawnWeight: 15,
+  },
+  {
+    type: "elite",
+    color: "#ffff00", // Yellow
+    radiusMultiplier: 1.2,
+    healthMultiplier: 2,
+    speedMultiplier: 1.3,
+    damageMultiplier: 2,
+    xpMultiplier: 3,
+    spawnWeight: 10, // Rare
+  },
+];
+
+export const getRandomEnemyType = (): EnemyType => {
+  const totalWeight = ENEMY_TYPES.reduce((sum, type) => sum + type.spawnWeight, 0);
+  let random = Math.random() * totalWeight;
+  
+  for (const type of ENEMY_TYPES) {
+    random -= type.spawnWeight;
+    if (random <= 0) {
+      return type;
+    }
+  }
+  
+  return ENEMY_TYPES[0]; // Fallback to basic
+};
+
 export const calculateDistance = (a: Position, b: Position): number => {
   return Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
 };

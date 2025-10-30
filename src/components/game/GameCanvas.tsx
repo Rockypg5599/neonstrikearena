@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Player, Enemy, Projectile } from "@/types/game";
-import { calculateDistance, checkCollision, moveTowards, calculateAngle } from "@/lib/gameLogic";
+import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType } from "@/lib/gameLogic";
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
 import GameOver from "./GameOver";
@@ -46,18 +46,24 @@ const GameCanvas = () => {
       case 3: x = -30; y = Math.random() * CANVAS_HEIGHT; break;
     }
 
-    const baseHealth = 30 + player.level * 10;
+    const enemyType = getRandomEnemyType();
+    const baseHealth = (30 + player.level * 10) * enemyType.healthMultiplier;
+    const baseSpeed = (1 + player.level * 0.1) * enemyType.speedMultiplier;
+    const baseDamage = (10 + player.level * 2) * enemyType.damageMultiplier;
+    const baseXp = (20 + player.level * 5) * enemyType.xpMultiplier;
     
     return {
       id: `enemy-${Date.now()}-${Math.random()}`,
       x,
       y,
-      radius: 12,
+      radius: 12 * enemyType.radiusMultiplier,
       health: baseHealth,
       maxHealth: baseHealth,
-      speed: 1 + player.level * 0.1,
-      damage: 10 + player.level * 2,
-      xpValue: 20 + player.level * 5,
+      speed: baseSpeed,
+      damage: baseDamage,
+      xpValue: baseXp,
+      type: enemyType.type,
+      color: enemyType.color,
     };
   }, [player.level]);
 
@@ -268,12 +274,21 @@ const GameCanvas = () => {
 
       // Draw enemies
       enemies.forEach(enemy => {
-        ctx.fillStyle = "#ff00ff";
+        ctx.fillStyle = enemy.color;
         ctx.shadowBlur = 15;
-        ctx.shadowColor = "#ff00ff";
+        ctx.shadowColor = enemy.color;
         ctx.beginPath();
         ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
         ctx.fill();
+        
+        // Add extra visual indicators for special types
+        if (enemy.type === "elite") {
+          ctx.strokeStyle = enemy.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(enemy.x, enemy.y, enemy.radius + 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         
         // Health bar
         const barWidth = enemy.radius * 2;
