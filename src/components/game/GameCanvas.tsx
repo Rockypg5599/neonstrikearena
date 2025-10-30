@@ -230,10 +230,15 @@ const GameCanvas = () => {
         }
       });
 
-      // Spawn enemies
+      // Spawn enemies - increases with level
       enemySpawnRef.current++;
-      if (enemySpawnRef.current % 90 === 0) {
-        setEnemies(prev => [...prev, spawnEnemy()]);
+      const baseSpawnRate = 90;
+      const spawnRate = Math.max(30, baseSpawnRate - player.level * 3); // Faster spawns as level increases
+      const enemiesPerSpawn = Math.floor(1 + player.level / 3); // More enemies per spawn at higher levels
+      
+      if (enemySpawnRef.current % spawnRate === 0) {
+        const newEnemies = Array.from({ length: enemiesPerSpawn }, () => spawnEnemy());
+        setEnemies(prev => [...prev, ...newEnemies]);
       }
 
       // Draw grid
