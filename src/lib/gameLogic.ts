@@ -129,6 +129,56 @@ export const createUpgrades = (): Upgrade[] => [
     icon: "🎯",
     apply: (player) => ({ ...player, attackRange: player.attackRange * 1.4 }),
   },
+  {
+    id: "sawBlade",
+    name: "Orbiting Saw Blade",
+    description: "Add a spinning blade that orbits you",
+    icon: "🌀",
+    apply: (player) => ({ ...player, sawBlades: player.sawBlades + 1 }),
+  },
+  {
+    id: "pet",
+    name: "Combat Drone",
+    description: "Summon a drone that attacks enemies",
+    icon: "🤖",
+    apply: (player) => ({ 
+      ...player, 
+      pets: [...player.pets, {
+        id: `pet-${Date.now()}-${Math.random()}`,
+        x: player.x,
+        y: player.y,
+        radius: 8,
+        damage: player.damage * 0.5,
+        attackSpeed: 0.5,
+        lastAttack: 0,
+      }]
+    }),
+  },
+  {
+    id: "slowField",
+    name: "Slow Field",
+    description: "Create/expand a field that slows enemies by 70%",
+    icon: "❄️",
+    apply: (player) => ({ ...player, slowFieldRadius: player.slowFieldRadius + 80 }),
+  },
+  {
+    id: "piercing",
+    name: "Piercing Shots",
+    description: "Your attacks pierce through +1 enemy",
+    icon: "🎪",
+    apply: (player) => ({ ...player, piercing: player.piercing + 1 }),
+  },
+  {
+    id: "multishot",
+    name: "Multishot",
+    description: "+50% attack speed and damage",
+    icon: "💫",
+    apply: (player) => ({ 
+      ...player, 
+      attackSpeed: player.attackSpeed * 1.5,
+      damage: player.damage * 1.5
+    }),
+  },
 ];
 
 export const getRandomUpgrades = (count: number = 3): Upgrade[] => {

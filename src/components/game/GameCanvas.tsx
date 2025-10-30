@@ -20,6 +20,10 @@ const INITIAL_PLAYER: Player = {
   damage: 10,
   attackSpeed: 0.7,
   attackRange: 180,
+  sawBlades: 0,
+  pets: [],
+  slowFieldRadius: 0,
+  piercing: 0,
 };
 
 const GameCanvas = () => {
@@ -27,6 +31,7 @@ const GameCanvas = () => {
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
   const [projectiles, setProjectiles] = useState<Projectile[]>([]);
+  const [sawBladeAngles, setSawBladeAngles] = useState<number[]>([]);
   const [keys, setKeys] = useState<Set<string>>(new Set());
   const [gameRunning, setGameRunning] = useState(true);
   const [showLevelUp, setShowLevelUp] = useState(false);
@@ -103,6 +108,29 @@ const GameCanvas = () => {
     }]);
     
     lastAttackRef.current = now;
+    
+    // Pets shoot
+    const updatedPets = player.pets.map(pet => {
+      if (now - pet.lastAttack > 1000 / pet.attackSpeed) {
+        const petTarget = findNearestEnemy();
+        if (petTarget) {
+          const petAngle = calculateAngle(pet, petTarget);
+          setProjectiles(prev => [...prev, {
+            x: pet.x,
+            y: pet.y,
+            radius: 4,
+            damage: pet.damage,
+            speed: 7,
+            angle: petAngle,
+            targetId: petTarget.id,
+          }]);
+        }
+        return { ...pet, lastAttack: now };
+      }
+      return pet;
+    });
+    
+    setPlayer(p => ({ ...p, pets: updatedPets }));
   }, [player, findNearestEnemy]);
 
   useEffect(() => {
@@ -152,7 +180,29 @@ const GameCanvas = () => {
         newX = Math.max(prev.radius, Math.min(CANVAS_WIDTH - prev.radius, newX));
         newY = Math.max(prev.radius, Math.min(CANVAS_HEIGHT - prev.radius, newY));
 
-        return { ...prev, x: newX, y: newY };
+        // Update pets to follow player with delay
+        const updatedPets = prev.pets.map((pet, index) => {
+          const offset = 40 + index * 30;
+          const angle = (Date.now() / 1000 + index * (Math.PI * 2 / Math.max(prev.pets.length, 1))) % (Math.PI * 2);
+          const targetX = newX + Math.cos(angle) * offset;
+          const targetY = newY + Math.sin(angle) * offset;
+          
+          const moveSpeed = 4;
+          const dx = targetX - pet.x;
+          const dy = targetY - pet.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          
+          if (dist > 5) {
+            return {
+              ...pet,
+              x: pet.x + (dx / dist) * Math.min(moveSpeed, dist),
+              y: pet.y + (dy / dist) * Math.min(moveSpeed, dist),
+            };
+          }
+          return pet;
+        });
+
+        return { ...prev, x: newX, y: newY, pets: updatedPets };
       });
 
       // Auto shoot
@@ -173,7 +223,17 @@ const GameCanvas = () => {
 
       // Update enemies
       setEnemies(prev => prev.map(enemy => {
-        const newPos = moveTowards(enemy, player, enemy.speed);
+        let speed = enemy.speed;
+        
+        // Apply slow field
+        if (player.slowFieldRadius > 0) {
+          const distToPlayer = calculateDistance(enemy, player);
+          if (distToPlayer < player.slowFieldRadius) {
+            speed *= 0.3; // 70% slow
+          }
+        }
+        
+        const newPos = moveTowards(enemy, player, speed);
         return { ...enemy, x: newPos.x, y: newPos.y };
       }));
 
@@ -182,11 +242,12 @@ const GameCanvas = () => {
         const remainingProj: Projectile[] = [];
         
         prevProj.forEach(proj => {
-          let hit = false;
+          let hitCount = 0;
+          const maxHits = 1 + player.piercing;
           
           setEnemies(prevEnemies => prevEnemies.map(enemy => {
-            if (!hit && checkCollision(proj, enemy)) {
-              hit = true;
+            if (hitCount < maxHits && checkCollision(proj, enemy)) {
+              hitCount++;
               const newHealth = enemy.health - proj.damage;
               
               if (newHealth <= 0) {
@@ -212,7 +273,7 @@ const GameCanvas = () => {
             return enemy;
           }));
           
-          if (!hit) remainingProj.push(proj);
+          if (hitCount < maxHits) remainingProj.push(proj);
         });
         
         return remainingProj;
@@ -220,6 +281,34 @@ const GameCanvas = () => {
 
       // Remove dead enemies
       setEnemies(prev => prev.filter(e => e.health > 0));
+
+      // Update saw blade angles
+      setSawBladeAngles(prev => {
+        const angles = [];
+        for (let i = 0; i < player.sawBlades; i++) {
+          angles.push((Date.now() / 500 + (i * Math.PI * 2) / player.sawBlades) % (Math.PI * 2));
+        }
+        return angles;
+      });
+
+      // Check saw blade collisions
+      sawBladeAngles.forEach((angle) => {
+        const sawX = player.x + Math.cos(angle) * 60;
+        const sawY = player.y + Math.sin(angle) * 60;
+        
+        setEnemies(prevEnemies => prevEnemies.map(enemy => {
+          const dist = calculateDistance({ x: sawX, y: sawY }, enemy);
+          if (dist < 15 + enemy.radius) {
+            const newHealth = enemy.health - player.damage * 0.1; // Continuous damage
+            if (newHealth <= 0) {
+              setPlayer(p => ({ ...p, xp: p.xp + enemy.xpValue }));
+              return { ...enemy, health: 0 };
+            }
+            return { ...enemy, health: newHealth };
+          }
+          return enemy;
+        }));
+      });
 
       // Check player-enemy collisions
       enemies.forEach(enemy => {
@@ -270,6 +359,71 @@ const GameCanvas = () => {
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Draw slow field
+      if (player.slowFieldRadius > 0) {
+        ctx.strokeStyle = "rgba(0, 255, 255, 0.3)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.slowFieldRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        ctx.fillStyle = "rgba(0, 255, 255, 0.05)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.slowFieldRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw saw blades
+      sawBladeAngles.forEach((angle) => {
+        const sawX = player.x + Math.cos(angle) * 60;
+        const sawY = player.y + Math.sin(angle) * 60;
+        
+        ctx.fillStyle = "#ffff00";
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#ffff00";
+        ctx.beginPath();
+        ctx.arc(sawX, sawY, 15, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Blade spikes
+        ctx.strokeStyle = "#ffff00";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          const spikeAngle = angle * 5 + (i * Math.PI / 4);
+          ctx.beginPath();
+          ctx.moveTo(sawX, sawY);
+          ctx.lineTo(
+            sawX + Math.cos(spikeAngle) * 15,
+            sawY + Math.sin(spikeAngle) * 15
+          );
+          ctx.stroke();
+        }
+      });
+      
+      ctx.shadowBlur = 0;
+
+      // Draw pets
+      player.pets.forEach((pet) => {
+        ctx.fillStyle = "#00ff00";
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#00ff00";
+        ctx.beginPath();
+        ctx.arc(pet.x, pet.y, pet.radius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Pet antenna
+        ctx.strokeStyle = "#00ff00";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pet.x, pet.y - pet.radius);
+        ctx.lineTo(pet.x, pet.y - pet.radius - 5);
+        ctx.stroke();
+      });
+      
       ctx.shadowBlur = 0;
 
       // Draw enemies

@@ -17,6 +17,18 @@ export interface Player extends Entity {
   damage: number;
   attackSpeed: number;
   attackRange: number;
+  sawBlades: number;
+  pets: Pet[];
+  slowFieldRadius: number;
+  piercing: number;
+}
+
+export interface Pet extends Position {
+  id: string;
+  radius: number;
+  damage: number;
+  attackSpeed: number;
+  lastAttack: number;
 }
 
 export interface Enemy extends Entity {
