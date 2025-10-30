@@ -13,13 +13,13 @@ const INITIAL_PLAYER: Player = {
   radius: 15,
   health: 100,
   maxHealth: 100,
-  speed: 3,
+  speed: 2.5,
   level: 1,
   xp: 0,
   xpToNextLevel: 100,
-  damage: 20,
-  attackSpeed: 1,
-  attackRange: 200,
+  damage: 10,
+  attackSpeed: 0.7,
+  attackRange: 180,
 };
 
 const GameCanvas = () => {
