@@ -25,6 +25,11 @@ const INITIAL_PLAYER: Player = {
   slowFieldRadius: 0,
   piercing: 0,
   multishot: 0,
+  projectileSize: 1,
+  xpMultiplier: 1,
+  healthRegen: 0,
+  critChance: 0,
+  critDamage: 2,
 };
 
 interface GameCanvasProps {
@@ -107,10 +112,12 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
     if (!target) return;
 
     const angle = calculateAngle(player, target);
+    const baseRadius = 5 * player.projectileSize;
+    
     const newProjectiles = [{
       x: player.x,
       y: player.y,
-      radius: 5,
+      radius: baseRadius,
       damage: player.damage,
       speed: 8,
       angle,
@@ -125,7 +132,7 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
         newProjectiles.push({
           x: player.x,
           y: player.y,
-          radius: 5,
+          radius: baseRadius,
           damage: player.damage,
           speed: 8,
           angle: angle + (spreadAngle * Math.ceil(i / 2) * (i % 2 === 0 ? -1 : 1)),
@@ -234,6 +241,14 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
         return { ...prev, x: newX, y: newY, pets: updatedPets };
       });
 
+      // Health regeneration
+      if (player.healthRegen > 0) {
+        setPlayer(prev => ({
+          ...prev,
+          health: Math.min(prev.health + prev.healthRegen / 60, prev.maxHealth)
+        }));
+      }
+
       // Auto shoot
       shoot();
 
@@ -326,11 +341,17 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
           setEnemies(prevEnemies => prevEnemies.map(enemy => {
             if (hitCount < maxHits && checkCollision(proj, enemy)) {
               hitCount++;
-              const newHealth = enemy.health - proj.damage;
+              
+              // Apply critical strike
+              const isCrit = Math.random() < player.critChance;
+              const finalDamage = isCrit ? proj.damage * player.critDamage : proj.damage;
+              
+              const newHealth = enemy.health - finalDamage;
               
               if (newHealth <= 0) {
                 setPlayer(p => {
-                  const newXp = p.xp + enemy.xpValue;
+                  const xpGained = enemy.xpValue * p.xpMultiplier;
+                  const newXp = p.xp + xpGained;
                   if (newXp >= p.xpToNextLevel) {
                     setShowLevelUp(true);
                     setGameRunning(false);

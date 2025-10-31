@@ -210,6 +210,80 @@ export const createUpgrades = (): Upgrade[] => [
       multishot: player.multishot + 2
     }),
   },
+  {
+    id: "projectileSize",
+    name: "Larger Projectiles",
+    description: "+40% projectile size",
+    icon: "⭕",
+    apply: (player) => ({ ...player, projectileSize: player.projectileSize * 1.4 }),
+  },
+  {
+    id: "xpGain",
+    name: "XP Boost",
+    description: "+30% XP from all sources",
+    icon: "✨",
+    apply: (player) => ({ ...player, xpMultiplier: player.xpMultiplier * 1.3 }),
+  },
+  {
+    id: "healthRegen",
+    name: "Regeneration",
+    description: "+2 health per second",
+    icon: "💚",
+    apply: (player) => ({ ...player, healthRegen: player.healthRegen + 2 }),
+  },
+  {
+    id: "critChance",
+    name: "Critical Strike",
+    description: "+15% crit chance (2x damage)",
+    icon: "💥",
+    apply: (player) => ({ ...player, critChance: player.critChance + 0.15 }),
+  },
+  {
+    id: "critDamage",
+    name: "Deadly Precision",
+    description: "+50% critical damage",
+    icon: "🎇",
+    apply: (player) => ({ ...player, critDamage: player.critDamage + 0.5 }),
+  },
+  {
+    id: "megaDamage",
+    name: "Power Surge",
+    description: "+50% damage",
+    icon: "⚡",
+    apply: (player) => ({ ...player, damage: player.damage * 1.5 }),
+  },
+  {
+    id: "swiftness",
+    name: "Swift Movement",
+    description: "+40% movement speed",
+    icon: "💨",
+    apply: (player) => ({ ...player, speed: player.speed * 1.4 }),
+  },
+  {
+    id: "rapidFire",
+    name: "Rapid Fire",
+    description: "+50% attack speed",
+    icon: "🌟",
+    apply: (player) => ({ ...player, attackSpeed: player.attackSpeed * 1.5 }),
+  },
+  {
+    id: "massiveHealth",
+    name: "Fortitude",
+    description: "+100 max health and heal to full",
+    icon: "🛡️",
+    apply: (player) => ({ 
+      ...player, 
+      maxHealth: player.maxHealth + 100,
+      health: player.maxHealth + 100
+    }),
+  },
+  {
+    id: "sniperRange",
+    name: "Sniper Scope",
+    description: "+80% attack range",
+    icon: "🔭",
+    apply: (player) => ({ ...player, attackRange: player.attackRange * 1.8 }),
+  },
 ];
 
 export const getRandomUpgrades = (count: number = 3): Upgrade[] => {

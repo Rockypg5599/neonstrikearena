@@ -22,6 +22,11 @@ export interface Player extends Entity {
   slowFieldRadius: number;
   piercing: number;
   multishot: number;
+  projectileSize: number;
+  xpMultiplier: number;
+  healthRegen: number;
+  critChance: number;
+  critDamage: number;
 }
 
 export interface Pet extends Position {
