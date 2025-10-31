@@ -27,7 +27,11 @@ const INITIAL_PLAYER: Player = {
   multishot: 0,
 };
 
-const GameCanvas = () => {
+interface GameCanvasProps {
+  onBackToMenu: () => void;
+}
+
+const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
@@ -546,6 +550,7 @@ const GameCanvas = () => {
         isOpen={gameOver}
         level={player.level}
         onRestart={handleRestart}
+        onBackToMenu={onBackToMenu}
       />
     </div>
   );

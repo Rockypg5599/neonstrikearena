@@ -5,9 +5,10 @@ interface GameOverProps {
   isOpen: boolean;
   level: number;
   onRestart: () => void;
+  onBackToMenu: () => void;
 }
 
-const GameOver = ({ isOpen, level, onRestart }: GameOverProps) => {
+const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => {
   return (
     <Dialog open={isOpen}>
       <DialogContent 
@@ -26,14 +27,24 @@ const GameOver = ({ isOpen, level, onRestart }: GameOverProps) => {
               Level {level}
             </p>
           </div>
-          <Button
-            onClick={onRestart}
-            className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-            style={{ boxShadow: "var(--shadow-neon-cyan)" }}
-            size="lg"
-          >
-            Play Again
-          </Button>
+          <div className="space-y-3">
+            <Button
+              onClick={onRestart}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              style={{ boxShadow: "var(--shadow-neon-cyan)" }}
+              size="lg"
+            >
+              Play Again
+            </Button>
+            <Button
+              onClick={onBackToMenu}
+              variant="outline"
+              className="w-full"
+              size="lg"
+            >
+              Main Menu
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

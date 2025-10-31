@@ -1,24 +1,48 @@
+import { useState } from "react";
 import NeonGrid from "@/components/NeonGrid";
 import GameCanvas from "@/components/game/GameCanvas";
+import MainMenu from "@/components/game/MainMenu";
+import HelpMenu from "@/components/game/HelpMenu";
+
+type GameState = "menu" | "playing" | "help";
 
 const Index = () => {
+  const [gameState, setGameState] = useState<GameState>("menu");
+
+  const handleStartGame = () => {
+    setGameState("playing");
+  };
+
+  const handleShowHelp = () => {
+    setGameState("help");
+  };
+
+  const handleCloseHelp = () => {
+    setGameState("menu");
+  };
+
+  const handleBackToMenu = () => {
+    setGameState("menu");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95 text-foreground relative overflow-hidden">
       <NeonGrid />
       
-      <div className="relative z-10 py-8 px-4">
-        <div className="text-center mb-8">
-          <h1 className="text-6xl md:text-8xl font-bold mb-4 animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
-            NEON ARENA
-          </h1>
-          <p className="text-xl text-muted-foreground">
-            Survive the waves. Level up. Dominate.
-          </p>
-        </div>
+      <div className="relative z-10 flex items-center justify-center min-h-screen py-8 px-4">
+        {gameState === "menu" && (
+          <MainMenu onStartGame={handleStartGame} onShowHelp={handleShowHelp} />
+        )}
         
-        <div className="flex justify-center">
-          <GameCanvas />
-        </div>
+        {gameState === "playing" && (
+          <div className="flex flex-col items-center gap-6">
+            <GameCanvas onBackToMenu={handleBackToMenu} />
+          </div>
+        )}
+
+        {gameState === "help" && (
+          <HelpMenu onClose={handleCloseHelp} />
+        )}
       </div>
     </div>
   );
