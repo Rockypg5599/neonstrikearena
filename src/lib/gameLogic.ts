@@ -171,12 +171,11 @@ export const createUpgrades = (): Upgrade[] => [
   {
     id: "multishot",
     name: "Multishot",
-    description: "+50% attack speed and damage",
+    description: "Fire 2 additional projectiles in a spread",
     icon: "💫",
     apply: (player) => ({ 
       ...player, 
-      attackSpeed: player.attackSpeed * 1.5,
-      damage: player.damage * 1.5
+      multishot: player.multishot + 2
     }),
   },
 ];

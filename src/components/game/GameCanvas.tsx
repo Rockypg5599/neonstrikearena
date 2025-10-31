@@ -24,6 +24,7 @@ const INITIAL_PLAYER: Player = {
   pets: [],
   slowFieldRadius: 0,
   piercing: 0,
+  multishot: 0,
 };
 
 const GameCanvas = () => {
@@ -97,7 +98,7 @@ const GameCanvas = () => {
     if (!target) return;
 
     const angle = calculateAngle(player, target);
-    setProjectiles(prev => [...prev, {
+    const newProjectiles = [{
       x: player.x,
       y: player.y,
       radius: 5,
@@ -105,7 +106,26 @@ const GameCanvas = () => {
       speed: 8,
       angle,
       targetId: target.id,
-    }]);
+    }];
+
+    // Add additional projectiles for multishot
+    if (player.multishot > 0) {
+      const spreadAngle = Math.PI / 8; // 22.5 degrees between shots
+      for (let i = 1; i <= player.multishot; i++) {
+        // Add projectiles on both sides
+        newProjectiles.push({
+          x: player.x,
+          y: player.y,
+          radius: 5,
+          damage: player.damage,
+          speed: 8,
+          angle: angle + (spreadAngle * Math.ceil(i / 2) * (i % 2 === 0 ? -1 : 1)),
+          targetId: target.id,
+        });
+      }
+    }
+
+    setProjectiles(prev => [...prev, ...newProjectiles]);
     
     lastAttackRef.current = now;
     
@@ -327,7 +347,7 @@ const GameCanvas = () => {
 
       // Spawn enemies - increases with level
       enemySpawnRef.current++;
-      const baseSpawnRate = 90;
+      const baseSpawnRate = 150;
       const spawnRate = Math.max(30, baseSpawnRate - player.level * 3); // Faster spawns as level increases
       const enemiesPerSpawn = Math.floor(1 + player.level / 3); // More enemies per spawn at higher levels
       
