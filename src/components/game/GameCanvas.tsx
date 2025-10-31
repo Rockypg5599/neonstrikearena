@@ -74,6 +74,11 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
       xpValue: baseXp,
       type: enemyType.type,
       color: enemyType.color,
+      isShooter: enemyType.isShooter,
+      shootRange: enemyType.shootRange,
+      shootSpeed: enemyType.shootSpeed,
+      shootCooldown: enemyType.shootCooldown,
+      lastShot: 0,
     };
   }, [player.level]);
 
@@ -257,15 +262,64 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
           }
         }
         
-        const newPos = moveTowards(enemy, player, speed);
-        return { ...enemy, x: newPos.x, y: newPos.y };
+        // Shooters keep distance, melee enemies chase
+        const distToPlayer = calculateDistance(enemy, player);
+        
+        if (enemy.isShooter && enemy.shootRange) {
+          const minDistance = enemy.shootRange * 0.7;
+          if (distToPlayer < minDistance) {
+            // Move away from player
+            const angle = calculateAngle(player, enemy);
+            return {
+              ...enemy,
+              x: enemy.x + Math.cos(angle) * speed,
+              y: enemy.y + Math.sin(angle) * speed,
+            };
+          } else if (distToPlayer > enemy.shootRange) {
+            // Move closer to player
+            const newPos = moveTowards(enemy, player, speed);
+            return { ...enemy, x: newPos.x, y: newPos.y };
+          }
+          return enemy;
+        } else {
+          const newPos = moveTowards(enemy, player, speed);
+          return { ...enemy, x: newPos.x, y: newPos.y };
+        }
       }));
 
-      // Check projectile-enemy collisions
+      // Enemy shooting
+      const now = Date.now();
+      setEnemies(prev => prev.map(enemy => {
+        if (enemy.isShooter && enemy.shootRange && enemy.shootCooldown && enemy.shootSpeed) {
+          const distToPlayer = calculateDistance(enemy, player);
+          if (distToPlayer <= enemy.shootRange && now - (enemy.lastShot || 0) > enemy.shootCooldown) {
+            const angle = calculateAngle(enemy, player);
+            setProjectiles(prevProj => [...prevProj, {
+              x: enemy.x,
+              y: enemy.y,
+              radius: 4,
+              damage: enemy.damage,
+              speed: enemy.shootSpeed,
+              angle,
+              isEnemyProjectile: true,
+            }]);
+            return { ...enemy, lastShot: now };
+          }
+        }
+        return enemy;
+      }));
+
+      // Check projectile-enemy collisions (player projectiles only)
       setProjectiles(prevProj => {
         const remainingProj: Projectile[] = [];
         
         prevProj.forEach(proj => {
+          // Skip enemy projectiles for this check
+          if (proj.isEnemyProjectile) {
+            remainingProj.push(proj);
+            return;
+          }
+          
           let hitCount = 0;
           const maxHits = 1 + player.piercing;
           
@@ -302,6 +356,23 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
         
         return remainingProj;
       });
+
+      // Check enemy projectile-player collisions
+      setProjectiles(prev => prev.filter(proj => {
+        if (proj.isEnemyProjectile && checkCollision(proj, player)) {
+          setPlayer(p => {
+            const newHealth = p.health - proj.damage;
+            if (newHealth <= 0) {
+              setGameOver(true);
+              setGameRunning(false);
+              return { ...p, health: 0 };
+            }
+            return { ...p, health: newHealth };
+          });
+          return false;
+        }
+        return true;
+      }));
 
       // Remove dead enemies
       setEnemies(prev => prev.filter(e => e.health > 0));
@@ -468,6 +539,21 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
           ctx.stroke();
         }
         
+        // Add crosshair for shooter enemies
+        if (enemy.isShooter) {
+          ctx.strokeStyle = enemy.color;
+          ctx.lineWidth = 2;
+          const crosshairSize = 5;
+          ctx.beginPath();
+          ctx.moveTo(enemy.x - crosshairSize, enemy.y);
+          ctx.lineTo(enemy.x + crosshairSize, enemy.y);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(enemy.x, enemy.y - crosshairSize);
+          ctx.lineTo(enemy.x, enemy.y + crosshairSize);
+          ctx.stroke();
+        }
+        
         // Health bar
         const barWidth = enemy.radius * 2;
         const barHeight = 4;
@@ -483,9 +569,15 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
       // Draw projectiles
       ctx.shadowBlur = 0;
       projectiles.forEach(proj => {
-        ctx.fillStyle = "#ffff00";
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "#ffff00";
+        if (proj.isEnemyProjectile) {
+          ctx.fillStyle = "#ff0000";
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "#ff0000";
+        } else {
+          ctx.fillStyle = "#ffff00";
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "#ffff00";
+        }
         ctx.beginPath();
         ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
         ctx.fill();

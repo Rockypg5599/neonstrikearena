@@ -36,8 +36,13 @@ export interface Enemy extends Entity {
   speed: number;
   damage: number;
   xpValue: number;
-  type: "basic" | "fast" | "tank" | "elite";
+  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper";
   color: string;
+  isShooter?: boolean;
+  shootRange?: number;
+  shootSpeed?: number;
+  shootCooldown?: number;
+  lastShot?: number;
 }
 
 export interface Projectile extends Position {
@@ -46,6 +51,7 @@ export interface Projectile extends Position {
   speed: number;
   angle: number;
   targetId?: string;
+  isEnemyProjectile?: boolean;
 }
 
 export interface Upgrade {

@@ -86,6 +86,12 @@ const HelpMenu = ({ onClose }: HelpMenuProps) => {
                       {enemy.type === "elite" && (
                         <p className="text-primary">Rare powerful enemy with high rewards</p>
                       )}
+                      {enemy.type === "shooter" && (
+                        <p className="text-primary">Ranged attacker - fires projectiles from distance</p>
+                      )}
+                      {enemy.type === "sniper" && (
+                        <p className="text-primary">Long-range specialist with devastating damage</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -98,6 +104,7 @@ const HelpMenu = ({ onClose }: HelpMenuProps) => {
             <h3 className="text-2xl font-semibold mb-3 text-primary">Tips</h3>
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>Keep moving to avoid getting surrounded</li>
+              <li>Dodge red projectiles from shooter enemies</li>
               <li>Balance offensive and defensive upgrades</li>
               <li>Saw blades and pets provide passive damage</li>
               <li>Slow field helps control fast enemies</li>

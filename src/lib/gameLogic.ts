@@ -1,14 +1,18 @@
 import { Player, Enemy, Projectile, Position, Upgrade } from "@/types/game";
 
 export interface EnemyType {
-  type: "basic" | "fast" | "tank" | "elite";
+  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper";
   color: string;
   radiusMultiplier: number;
   healthMultiplier: number;
   speedMultiplier: number;
   damageMultiplier: number;
   xpMultiplier: number;
-  spawnWeight: number; // Higher = more common
+  spawnWeight: number;
+  isShooter?: boolean;
+  shootRange?: number;
+  shootSpeed?: number;
+  shootCooldown?: number;
 }
 
 export const ENEMY_TYPES: EnemyType[] = [
@@ -20,7 +24,7 @@ export const ENEMY_TYPES: EnemyType[] = [
     speedMultiplier: 1,
     damageMultiplier: 1,
     xpMultiplier: 1,
-    spawnWeight: 50, // Most common
+    spawnWeight: 50,
   },
   {
     type: "fast",
@@ -50,7 +54,35 @@ export const ENEMY_TYPES: EnemyType[] = [
     speedMultiplier: 1.3,
     damageMultiplier: 2,
     xpMultiplier: 3,
-    spawnWeight: 10, // Rare
+    spawnWeight: 10,
+  },
+  {
+    type: "shooter",
+    color: "#00ff00", // Green
+    radiusMultiplier: 0.9,
+    healthMultiplier: 0.8,
+    speedMultiplier: 0.7,
+    damageMultiplier: 1.2,
+    xpMultiplier: 1.5,
+    spawnWeight: 20,
+    isShooter: true,
+    shootRange: 300,
+    shootSpeed: 6,
+    shootCooldown: 2000,
+  },
+  {
+    type: "sniper",
+    color: "#ff6600", // Orange
+    radiusMultiplier: 0.7,
+    healthMultiplier: 0.5,
+    speedMultiplier: 0.4,
+    damageMultiplier: 2.5,
+    xpMultiplier: 2.5,
+    spawnWeight: 8,
+    isShooter: true,
+    shootRange: 450,
+    shootSpeed: 10,
+    shootCooldown: 3000,
   },
 ];
 
