@@ -4,6 +4,7 @@ import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRand
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
 import GameOver from "./GameOver";
+import { Button } from "@/components/ui/button";
 
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -688,7 +689,17 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <GameStats player={player} onMaxAbilities={handleMaxAbilities} />
+      <div className="w-full max-w-3xl flex justify-between items-center">
+        <GameStats player={player} onMaxAbilities={handleMaxAbilities} />
+        <Button
+          onClick={onBackToMenu}
+          variant="outline"
+          className="ml-4"
+          size="sm"
+        >
+          Exit to Menu
+        </Button>
+      </div>
       <div className="relative">
         <canvas
           ref={canvasRef}
