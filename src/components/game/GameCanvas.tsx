@@ -30,6 +30,7 @@ const INITIAL_PLAYER: Player = {
   healthRegen: 0,
   critChance: 0,
   critDamage: 2,
+  godMode: false,
 };
 
 interface GameCanvasProps {
@@ -352,7 +353,7 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
                 setPlayer(p => {
                   const xpGained = enemy.xpValue * p.xpMultiplier;
                   const newXp = p.xp + xpGained;
-                  if (newXp >= p.xpToNextLevel) {
+                  if (newXp >= p.xpToNextLevel && !p.godMode) {
                     setShowLevelUp(true);
                     setGameRunning(false);
                     return {
@@ -469,9 +470,35 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
       }
 
       // Draw player
-      ctx.fillStyle = "#00ffff";
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = "#00ffff";
+      // God mode aura (MUI effect)
+      if (player.godMode) {
+        // Outer glow
+        ctx.shadowBlur = 40;
+        ctx.shadowColor = "#ffffff";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 15, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Middle glow
+        ctx.shadowBlur = 30;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 10, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Inner glow
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      
+      // Player body
+      ctx.fillStyle = player.godMode ? "#ffffff" : "#00ffff";
+      ctx.shadowBlur = player.godMode ? 30 : 20;
+      ctx.shadowColor = player.godMode ? "#ffffff" : "#00ffff";
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -655,6 +682,7 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
       critDamage: prev.critDamage * 3,
       sawBlades: prev.sawBlades + 5,
       slowFieldRadius: prev.slowFieldRadius + 300,
+      godMode: true,
     }));
   };
 

@@ -27,6 +27,7 @@ export interface Player extends Entity {
   healthRegen: number;
   critChance: number;
   critDamage: number;
+  godMode: boolean;
 }
 
 export interface Pet extends Position {
