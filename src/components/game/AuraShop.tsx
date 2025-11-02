@@ -21,6 +21,7 @@ const AURAS: Aura[] = [
   { id: "lightning", name: "Storm Aura", type: "lightning", price: 350, description: "Crackling yellow bolts" },
   { id: "rainbow", name: "Rainbow Soul", type: "rainbow", price: 0, description: "Secret unlock only" },
   { id: "god", name: "Divine Power", type: "god", price: 0, description: "God Mode exclusive" },
+  { id: "hardcore", name: "Hardcore Champion", type: "hardcore", price: 0, description: "Survive 100 waves in Hardcore" },
 ];
 
 const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura, onClose }: AuraShopProps) => {
@@ -34,6 +35,7 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
       lightning: "#ffff00",
       rainbow: "url(#rainbow-gradient)",
       god: "url(#god-gradient)",
+      hardcore: "url(#hardcore-gradient)",
     };
 
     return (
@@ -49,6 +51,11 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
             <stop offset="0%" stopColor="#ffff00" />
             <stop offset="50%" stopColor="#ffffff" />
             <stop offset="100%" stopColor="#ffff00" />
+          </linearGradient>
+          <linearGradient id="hardcore-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ff0000" />
+            <stop offset="50%" stopColor="#000000" />
+            <stop offset="100%" stopColor="#ff0000" />
           </linearGradient>
         </defs>
         <circle cx="50" cy="50" r="20" fill="#333" />
@@ -82,7 +89,7 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
             const isPurchased = purchasedAuras.includes(aura.id);
             const isEquipped = equippedAura === aura.type;
             const canAfford = coins >= aura.price;
-            const isLocked = aura.type === "rainbow" || aura.type === "god";
+            const isLocked = aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore";
 
             return (
               <Card key={aura.id} className={`border-2 ${isEquipped ? "border-secondary shadow-neon-magenta" : "border-muted"}`}>

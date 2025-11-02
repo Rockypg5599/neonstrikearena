@@ -13,6 +13,8 @@ type GameState = "menu" | "playing" | "help" | "skinShop" | "auraShop";
 const Index = () => {
   const [gameState, setGameState] = useState<GameState>("menu");
   const [secretSkinUnlocked, setSecretSkinUnlocked] = useState(false);
+  const [hardcoreUnlocked, setHardcoreUnlocked] = useState(false);
+  const [isHardcoreMode, setIsHardcoreMode] = useState(false);
   const [shopState, setShopState] = useState<ShopState>({
     coins: 0,
     purchasedSkins: ["circle"],
@@ -22,7 +24,8 @@ const Index = () => {
   });
   const { toast } = useToast();
 
-  const handleStartGame = () => {
+  const handleStartGame = (hardcore: boolean = false) => {
+    setIsHardcoreMode(hardcore);
     setGameState("playing");
   };
 
@@ -96,6 +99,20 @@ const Index = () => {
     toast({ description: "Aura equipped!" });
   };
 
+  const handleHardcoreAuraUnlock = () => {
+    if (!hardcoreUnlocked) {
+      setHardcoreUnlocked(true);
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "hardcore"],
+      }));
+      toast({
+        title: "💀 Hardcore Champion!",
+        description: "Hardcore Aura unlocked!",
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95 text-foreground relative overflow-hidden">
       <NeonGrid />
@@ -109,6 +126,7 @@ const Index = () => {
             onOpenSkinShop={() => setGameState("skinShop")}
             onOpenAuraShop={() => setGameState("auraShop")}
             coins={shopState.coins}
+            hardcoreUnlocked={hardcoreUnlocked}
           />
         )}
         
@@ -120,6 +138,8 @@ const Index = () => {
               onCoinsEarned={handleCoinsEarned}
               equippedSkin={shopState.equippedSkin}
               equippedAura={shopState.equippedAura}
+              isHardcoreMode={isHardcoreMode}
+              onHardcoreAuraUnlock={handleHardcoreAuraUnlock}
             />
           </div>
         )}

@@ -1,24 +1,44 @@
 import { Button } from "@/components/ui/button";
-import { Play, HelpCircle, ShoppingBag, Sparkles, Coins } from "lucide-react";
+import { Play, HelpCircle, ShoppingBag, Sparkles, Coins, Skull } from "lucide-react";
+import { useState } from "react";
 
 interface MainMenuProps {
-  onStartGame: () => void;
+  onStartGame: (hardcore?: boolean) => void;
   onShowHelp: () => void;
   onSecretUnlock: () => void;
   onOpenSkinShop: () => void;
   onOpenAuraShop: () => void;
   coins: number;
+  hardcoreUnlocked: boolean;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins, hardcoreUnlocked }: MainMenuProps) => {
+  const [nClicked, setNClicked] = useState(false);
+  const [aClicked, setAClicked] = useState(false);
+
+  const handleLetterClick = (letter: 'n' | 'a') => {
+    if (letter === 'n' && !nClicked) {
+      setNClicked(true);
+    } else if (letter === 'a' && !aClicked) {
+      setAClicked(true);
+    }
+  };
   return (
     <div className="flex flex-col items-center justify-center gap-8 p-8">
       <div className="text-center space-y-4">
-        <h1 
-          onDoubleClick={onSecretUnlock}
-          className="text-7xl md:text-9xl font-bold animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent cursor-default select-none"
-        >
-          NEON ARENA
+        <h1 className="text-7xl md:text-9xl font-bold animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent select-none">
+          <span 
+            onDoubleClick={onSecretUnlock}
+            className="cursor-default"
+          >
+            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>EON 
+          </span>
+          <span 
+            onClick={() => handleLetterClick('a')} 
+            className={aClicked ? "text-red-500 cursor-pointer" : "cursor-default"}
+          >
+            A
+          </span>RENA
         </h1>
         <p className="text-2xl text-muted-foreground">
           Survive the waves. Level up. Dominate.
@@ -31,13 +51,24 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
 
       <div className="flex flex-col gap-4 w-64">
         <Button
-          onClick={onStartGame}
+          onClick={() => onStartGame(false)}
           size="lg"
           className="text-xl h-16 gap-3 bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-opacity"
         >
           <Play className="w-6 h-6" />
           Start Game
         </Button>
+
+        {(nClicked && aClicked) && (
+          <Button
+            onClick={() => onStartGame(true)}
+            size="lg"
+            className="text-xl h-16 gap-3 bg-gradient-to-r from-red-600 to-red-800 hover:opacity-90 transition-opacity"
+          >
+            <Skull className="w-6 h-6" />
+            Hardcore Mode
+          </Button>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <Button

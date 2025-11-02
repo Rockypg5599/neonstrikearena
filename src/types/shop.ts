@@ -1,6 +1,6 @@
 export type PlayerShape = "circle" | "square" | "triangle" | "hexagon" | "star" | "diamond";
 
-export type AuraType = "none" | "blue" | "purple" | "fire" | "ice" | "lightning" | "rainbow" | "god";
+export type AuraType = "none" | "blue" | "purple" | "fire" | "ice" | "lightning" | "rainbow" | "god" | "hardcore";
 
 export interface Skin {
   id: string;

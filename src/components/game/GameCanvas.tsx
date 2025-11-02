@@ -41,9 +41,11 @@ interface GameCanvasProps {
   onCoinsEarned?: (amount: number) => void;
   equippedSkin?: PlayerShape;
   equippedAura?: AuraType;
+  isHardcoreMode?: boolean;
+  onHardcoreAuraUnlock?: () => void;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none" }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
@@ -53,6 +55,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [gameRunning, setGameRunning] = useState(true);
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [wave, setWave] = useState(1);
   const lastAttackRef = useRef(0);
   const animationRef = useRef<number>();
   const enemySpawnRef = useRef<number>(0);
@@ -69,9 +72,11 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
     }
 
     const enemyType = getRandomEnemyType();
-    const baseHealth = (50 + player.level * 15) * enemyType.healthMultiplier;
-    const baseSpeed = (1 + player.level * 0.1) * enemyType.speedMultiplier;
-    const baseDamage = (10 + player.level * 2) * enemyType.damageMultiplier;
+    const hardcoreMultiplier = isHardcoreMode ? 2.5 : 1;
+    const waveMultiplier = 1 + (wave * 0.15);
+    const baseHealth = (50 + player.level * 15) * enemyType.healthMultiplier * hardcoreMultiplier * waveMultiplier;
+    const baseSpeed = (1 + player.level * 0.1) * enemyType.speedMultiplier * (isHardcoreMode ? 1.3 : 1);
+    const baseDamage = (10 + player.level * 2) * enemyType.damageMultiplier * hardcoreMultiplier;
     const baseXp = (20 + player.level * 5) * enemyType.xpMultiplier;
     
     return {
@@ -482,7 +487,27 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
       // Draw auras based on equipped aura
       const currentAura = secretSkin ? "rainbow" : (player.godMode ? "god" : equippedAura);
       
-      if (currentAura === "rainbow") {
+      if (currentAura === "hardcore") {
+        const gradient = ctx.createRadialGradient(
+          player.x, player.y, player.radius,
+          player.x, player.y, player.radius + 45
+        );
+        gradient.addColorStop(0, "rgba(255, 0, 0, 0.5)");
+        gradient.addColorStop(0.5, "rgba(0, 0, 0, 0.3)");
+        gradient.addColorStop(1, "rgba(255, 0, 0, 0)");
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 45, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Pulsing ring
+        const pulseSize = Math.sin(Date.now() / 150) * 3;
+        ctx.strokeStyle = "rgba(255, 0, 0, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 35 + pulseSize, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (currentAura === "rainbow") {
         const time = Date.now() / 1000;
         const colors = [
           { r: 0, g: 255, b: 255 },   // cyan
@@ -785,6 +810,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
     setProjectiles([]);
     setGameOver(false);
     setGameRunning(true);
+    setWave(1);
     enemySpawnRef.current = 0;
   };
 
@@ -819,7 +845,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="w-full max-w-3xl flex justify-between items-center">
-        <GameStats player={player} onMaxAbilities={handleMaxAbilities} />
+        <GameStats player={player} onMaxAbilities={handleMaxAbilities} wave={wave} isHardcoreMode={isHardcoreMode} />
         <Button
           onClick={onBackToMenu}
           variant="outline"

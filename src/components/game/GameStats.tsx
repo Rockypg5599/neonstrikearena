@@ -6,9 +6,11 @@ import { useToast } from "@/hooks/use-toast";
 interface GameStatsProps {
   player: Player;
   onMaxAbilities?: () => void;
+  wave?: number;
+  isHardcoreMode?: boolean;
 }
 
-const GameStats = ({ player, onMaxAbilities }: GameStatsProps) => {
+const GameStats = ({ player, onMaxAbilities, wave = 1, isHardcoreMode = false }: GameStatsProps) => {
   const healthPercent = (player.health / player.maxHealth) * 100;
   const xpPercent = (player.xp / player.xpToNextLevel) * 100;
   const [clickSequence, setClickSequence] = useState<string[]>([]);
@@ -58,7 +60,15 @@ const GameStats = ({ player, onMaxAbilities }: GameStatsProps) => {
           </span>
           evel {player.level}
         </div>
-        <div className="flex gap-4 text-sm">
+        <div className="flex gap-4 text-sm items-center">
+          {isHardcoreMode && (
+            <div className="text-red-500 font-bold text-lg">
+              🔥 HARDCORE 🔥
+            </div>
+          )}
+          <div className="text-muted-foreground font-bold text-lg">
+            Wave: <span className="text-accent">{wave}</span>
+          </div>
           <div className="text-muted-foreground">
             <span 
               onClick={() => handleLetterClick("D")}
