@@ -96,7 +96,7 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
             const isPurchased = purchasedAuras.includes(aura.id);
             const isEquipped = equippedAura === aura.type;
             const canAfford = coins >= aura.price;
-            const isLocked = aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore";
+            const isLocked = (aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore") && !isPurchased;
 
             return (
               <Card key={aura.id} className={`border-2 ${isEquipped ? "border-secondary shadow-neon-magenta" : "border-muted"}`}>
