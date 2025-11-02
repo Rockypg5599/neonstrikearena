@@ -1,5 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface GameOverProps {
   isOpen: boolean;
@@ -9,6 +11,52 @@ interface GameOverProps {
 }
 
 const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => {
+  const [aClicked, setAClicked] = useState(false);
+  const [typedSequence, setTypedSequence] = useState("");
+  const [secretUnlocked, setSecretUnlocked] = useState(false);
+  const { toast } = useToast();
+  const SECRET_CODE = "neonstrikearenaisthebest";
+
+  useEffect(() => {
+    if (!isOpen) {
+      setAClicked(false);
+      setTypedSequence("");
+      setSecretUnlocked(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!aClicked || !isOpen) return;
+
+    const handleKeyPress = (e: KeyboardEvent) => {
+      const newSequence = typedSequence + e.key.toLowerCase();
+      setTypedSequence(newSequence);
+
+      if (newSequence === SECRET_CODE) {
+        setSecretUnlocked(true);
+        toast({
+          title: "🎮 Dev Secret Unlocked!",
+          description: "You found the hidden code! Neon Strike Arena is the best!",
+          duration: 5000,
+        });
+      } else if (!SECRET_CODE.startsWith(newSequence)) {
+        setTypedSequence("");
+      }
+    };
+
+    window.addEventListener("keypress", handleKeyPress);
+    return () => window.removeEventListener("keypress", handleKeyPress);
+  }, [aClicked, typedSequence, isOpen, toast]);
+
+  const handleAClick = () => {
+    setAClicked(true);
+    toast({
+      title: "🔓 Secret Activated",
+      description: "Now type the secret code...",
+      duration: 2000,
+    });
+  };
+
   return (
     <Dialog open={isOpen}>
       <DialogContent 
@@ -17,7 +65,15 @@ const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => 
       >
         <DialogHeader>
           <DialogTitle className="text-3xl text-center text-destructive">
-            Game Over
+            G
+            <span 
+              onClick={handleAClick}
+              className={`cursor-pointer transition-all ${aClicked ? 'text-primary animate-pulse' : ''}`}
+              style={{ display: 'inline-block' }}
+            >
+              a
+            </span>
+            me Over
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-6 py-4">
@@ -30,11 +86,11 @@ const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => 
           <div className="space-y-3">
             <Button
               onClick={onRestart}
-              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-              style={{ boxShadow: "var(--shadow-neon-cyan)" }}
+              className={`w-full bg-primary text-primary-foreground hover:bg-primary/90 ${secretUnlocked ? 'animate-pulse' : ''}`}
+              style={{ boxShadow: secretUnlocked ? "0 0 30px rgba(0, 255, 255, 0.8)" : "var(--shadow-neon-cyan)" }}
               size="lg"
             >
-              Play Again
+              {secretUnlocked ? "🎮 Dev Mode - Play Again 🎮" : "Play Again"}
             </Button>
             <Button
               onClick={onBackToMenu}
