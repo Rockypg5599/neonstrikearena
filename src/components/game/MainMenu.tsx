@@ -28,12 +28,16 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
       <div className="text-center space-y-4">
         <h1 className="text-7xl md:text-9xl font-bold animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent select-none">
           <span 
-            onDoubleClick={onSecretUnlock}
             className="cursor-default"
           >
             <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>EON
           </span>
-          {" "}
+          <span 
+            onDoubleClick={onSecretUnlock}
+            className="cursor-default"
+          >
+            {" "}
+          </span>
           <span 
             onClick={() => handleLetterClick('a')} 
             className={aClicked ? "text-red-500 cursor-pointer" : "cursor-default"}
