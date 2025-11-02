@@ -842,10 +842,14 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
     }));
   };
 
+  const handleWaveSkip = (targetWave: number) => {
+    setWave(targetWave);
+  };
+
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="w-full max-w-3xl flex justify-between items-center">
-        <GameStats player={player} onMaxAbilities={handleMaxAbilities} wave={wave} isHardcoreMode={isHardcoreMode} />
+        <GameStats player={player} onMaxAbilities={handleMaxAbilities} wave={wave} isHardcoreMode={isHardcoreMode} onWaveSkip={handleWaveSkip} />
         <Button
           onClick={onBackToMenu}
           variant="outline"

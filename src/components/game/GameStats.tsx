@@ -8,14 +8,17 @@ interface GameStatsProps {
   onMaxAbilities?: () => void;
   wave?: number;
   isHardcoreMode?: boolean;
+  onWaveSkip?: (wave: number) => void;
 }
 
-const GameStats = ({ player, onMaxAbilities, wave = 1, isHardcoreMode = false }: GameStatsProps) => {
+const GameStats = ({ player, onMaxAbilities, wave = 1, isHardcoreMode = false, onWaveSkip }: GameStatsProps) => {
   const healthPercent = (player.health / player.maxHealth) * 100;
   const xpPercent = (player.xp / player.xpToNextLevel) * 100;
   const [clickSequence, setClickSequence] = useState<string[]>([]);
+  const [waveClickSequence, setWaveClickSequence] = useState<string[]>([]);
   const { toast } = useToast();
   const SECRET_SEQUENCE = ["L", "H", "E", "D"];
+  const WAVE_SECRET_SEQUENCE = ["E", "V", "A", "W"];
 
   const handleLetterClick = (letter: string) => {
     const newSequence = [...clickSequence, letter];
@@ -47,6 +50,48 @@ const GameStats = ({ player, onMaxAbilities, wave = 1, isHardcoreMode = false }:
     }
   };
 
+  const handleWaveLetterClick = (letter: string) => {
+    const newSequence = [...waveClickSequence, letter];
+    
+    if (newSequence.length > WAVE_SECRET_SEQUENCE.length) {
+      setWaveClickSequence([letter]);
+      return;
+    }
+
+    const isCorrectSoFar = WAVE_SECRET_SEQUENCE.slice(0, newSequence.length).every(
+      (char, idx) => char === newSequence[idx]
+    );
+
+    if (!isCorrectSoFar) {
+      setWaveClickSequence([letter]);
+      return;
+    }
+
+    setWaveClickSequence(newSequence);
+
+    if (newSequence.length === WAVE_SECRET_SEQUENCE.length) {
+      const input = prompt("Enter wave number to skip to:");
+      if (input) {
+        const waveNumber = parseInt(input, 10);
+        if (!isNaN(waveNumber) && waveNumber > 0 && waveNumber <= 999) {
+          onWaveSkip?.(waveNumber);
+          toast({
+            title: "⚡ Wave Skip Activated!",
+            description: `Jumped to wave ${waveNumber}`,
+            duration: 3000,
+          });
+        } else {
+          toast({
+            title: "Invalid Wave Number",
+            description: "Please enter a number between 1 and 999",
+            variant: "destructive",
+          });
+        }
+      }
+      setWaveClickSequence([]);
+    }
+  };
+
   return (
     <div className="w-full max-w-3xl space-y-3 p-4 bg-card/50 backdrop-blur-sm border-2 border-primary/30 rounded-lg">
       <div className="flex justify-between items-center">
@@ -67,7 +112,34 @@ const GameStats = ({ player, onMaxAbilities, wave = 1, isHardcoreMode = false }:
             </div>
           )}
           <div className="text-muted-foreground font-bold text-lg">
-            Wave: <span className="text-accent">{wave}</span>
+            <span 
+              onClick={() => handleWaveLetterClick("W")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              W
+            </span>
+            <span 
+              onClick={() => handleWaveLetterClick("A")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              a
+            </span>
+            <span 
+              onClick={() => handleWaveLetterClick("V")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              v
+            </span>
+            <span 
+              onClick={() => handleWaveLetterClick("E")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              e
+            </span>: <span className="text-accent">{wave}</span>
           </div>
           <div className="text-muted-foreground">
             <span 
