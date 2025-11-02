@@ -17,9 +17,9 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
   const [aClicked, setAClicked] = useState(false);
 
   const handleLetterClick = (letter: 'n' | 'a') => {
-    if (letter === 'n' && !nClicked) {
+    if (letter === 'n') {
       setNClicked(true);
-    } else if (letter === 'a' && !aClicked) {
+    } else if (letter === 'a') {
       setAClicked(true);
     }
   };

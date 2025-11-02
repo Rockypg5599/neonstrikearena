@@ -85,7 +85,14 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
           </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {AURAS.map((aura) => {
+          {AURAS.filter(aura => {
+            // Only show special auras if they're already purchased
+            const isSpecial = aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore";
+            if (isSpecial) {
+              return purchasedAuras.includes(aura.id);
+            }
+            return true;
+          }).map((aura) => {
             const isPurchased = purchasedAuras.includes(aura.id);
             const isEquipped = equippedAura === aura.type;
             const canAfford = coins >= aura.price;
