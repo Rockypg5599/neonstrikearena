@@ -36,9 +36,10 @@ const INITIAL_PLAYER: Player = {
 
 interface GameCanvasProps {
   onBackToMenu: () => void;
+  secretSkin?: boolean;
 }
 
-const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
@@ -496,10 +497,55 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
         ctx.fill();
       }
       
+      // Secret Skin rainbow aura
+      if (secretSkin) {
+        const time = Date.now() / 1000;
+        const colors = [
+          { r: 0, g: 255, b: 255 },   // cyan
+          { r: 255, g: 0, b: 255 },   // magenta
+          { r: 255, g: 255, b: 0 },   // yellow
+          { r: 0, g: 255, b: 0 },     // green
+          { r: 255, g: 0, b: 0 },     // red
+        ];
+        
+        // Draw multiple layers with different colors cycling
+        for (let layer = 0; layer < 5; layer++) {
+          const colorIndex = Math.floor((time * 2 + layer) % colors.length);
+          const color = colors[colorIndex];
+          const nextColorIndex = (colorIndex + 1) % colors.length;
+          const nextColor = colors[nextColorIndex];
+          const blend = ((time * 2 + layer) % 1);
+          
+          const r = Math.floor(color.r * (1 - blend) + nextColor.r * blend);
+          const g = Math.floor(color.g * (1 - blend) + nextColor.g * blend);
+          const b = Math.floor(color.b * (1 - blend) + nextColor.b * blend);
+          
+          const gradient = ctx.createRadialGradient(
+            player.x, player.y, player.radius,
+            player.x, player.y, player.radius + 35 - layer * 5
+          );
+          gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.3 - layer * 0.05})`);
+          gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius + 35 - layer * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      
       // Player body
-      ctx.fillStyle = player.godMode ? "#ffffff" : "#00ffff";
-      ctx.shadowBlur = player.godMode ? 30 : 20;
-      ctx.shadowColor = player.godMode ? "#ffffff" : "#00ffff";
+      if (secretSkin) {
+        // Rainbow cycling body
+        const time = Date.now() / 1000;
+        const hue = (time * 60) % 360;
+        ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+      } else {
+        ctx.fillStyle = player.godMode ? "#ffffff" : "#00ffff";
+        ctx.shadowBlur = player.godMode ? 30 : 20;
+        ctx.shadowColor = player.godMode ? "#ffffff" : "#00ffff";
+      }
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
       ctx.fill();

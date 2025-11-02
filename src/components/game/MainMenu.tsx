@@ -4,13 +4,17 @@ import { Play, HelpCircle } from "lucide-react";
 interface MainMenuProps {
   onStartGame: () => void;
   onShowHelp: () => void;
+  onSecretUnlock: () => void;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock }: MainMenuProps) => {
   return (
     <div className="flex flex-col items-center justify-center gap-8 p-8">
       <div className="text-center space-y-4">
-        <h1 className="text-7xl md:text-9xl font-bold animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+        <h1 
+          onDoubleClick={onSecretUnlock}
+          className="text-7xl md:text-9xl font-bold animate-neon-pulse bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent cursor-default select-none"
+        >
           NEON ARENA
         </h1>
         <p className="text-2xl text-muted-foreground">
