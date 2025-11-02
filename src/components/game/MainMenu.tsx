@@ -31,8 +31,9 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
             onDoubleClick={onSecretUnlock}
             className="cursor-default"
           >
-            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>EON 
+            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>EON
           </span>
+          {" "}
           <span 
             onClick={() => handleLetterClick('a')} 
             className={aClicked ? "text-red-500 cursor-pointer" : "cursor-default"}
