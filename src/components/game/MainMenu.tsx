@@ -1,13 +1,16 @@
 import { Button } from "@/components/ui/button";
-import { Play, HelpCircle } from "lucide-react";
+import { Play, HelpCircle, ShoppingBag, Sparkles, Coins } from "lucide-react";
 
 interface MainMenuProps {
   onStartGame: () => void;
   onShowHelp: () => void;
   onSecretUnlock: () => void;
+  onOpenSkinShop: () => void;
+  onOpenAuraShop: () => void;
+  coins: number;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins }: MainMenuProps) => {
   return (
     <div className="flex flex-col items-center justify-center gap-8 p-8">
       <div className="text-center space-y-4">
@@ -20,6 +23,10 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock }: MainMenuProps) =>
         <p className="text-2xl text-muted-foreground">
           Survive the waves. Level up. Dominate.
         </p>
+        <div className="flex items-center justify-center gap-2 text-primary text-xl font-bold">
+          <Coins className="w-6 h-6" />
+          {coins}
+        </div>
       </div>
 
       <div className="flex flex-col gap-4 w-64">
@@ -31,6 +38,28 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock }: MainMenuProps) =>
           <Play className="w-6 h-6" />
           Start Game
         </Button>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Button
+            onClick={onOpenSkinShop}
+            variant="outline"
+            size="lg"
+            className="text-lg h-16 gap-2"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            Skins
+          </Button>
+
+          <Button
+            onClick={onOpenAuraShop}
+            variant="outline"
+            size="lg"
+            className="text-lg h-16 gap-2"
+          >
+            <Sparkles className="w-5 h-5" />
+            Auras
+          </Button>
+        </div>
 
         <Button
           onClick={onShowHelp}

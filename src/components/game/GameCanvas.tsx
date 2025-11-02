@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Player, Enemy, Projectile } from "@/types/game";
+import { PlayerShape, AuraType } from "@/types/shop";
 import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType } from "@/lib/gameLogic";
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
@@ -37,9 +38,12 @@ const INITIAL_PLAYER: Player = {
 interface GameCanvasProps {
   onBackToMenu: () => void;
   secretSkin?: boolean;
+  onCoinsEarned?: (amount: number) => void;
+  equippedSkin?: PlayerShape;
+  equippedAura?: AuraType;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none" }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
@@ -367,6 +371,8 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
                   }
                   return { ...p, xp: newXp };
                 });
+                // Award coins for killing enemy
+                onCoinsEarned?.(Math.floor(enemy.xpValue / 10));
                 return { ...enemy, health: 0 };
               }
               
@@ -421,6 +427,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
             const newHealth = enemy.health - player.damage * 0.1; // Continuous damage
             if (newHealth <= 0) {
               setPlayer(p => ({ ...p, xp: p.xp + enemy.xpValue }));
+              onCoinsEarned?.(Math.floor(enemy.xpValue / 10));
               return { ...enemy, health: 0 };
             }
             return { ...enemy, health: newHealth };
@@ -472,33 +479,10 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
       }
 
       // Draw player
-      // God mode aura (MUI effect)
-      if (player.godMode) {
-        // Outer glow
-        ctx.shadowBlur = 40;
-        ctx.shadowColor = "#ffffff";
-        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 15, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Middle glow
-        ctx.shadowBlur = 30;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 10, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Inner glow
-        ctx.shadowBlur = 20;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Draw auras based on equipped aura
+      const currentAura = secretSkin ? "rainbow" : (player.godMode ? "god" : equippedAura);
       
-      // Secret Skin rainbow aura
-      if (secretSkin) {
+      if (currentAura === "rainbow") {
         const time = Date.now() / 1000;
         const colors = [
           { r: 0, g: 255, b: 255 },   // cyan
@@ -508,7 +492,6 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
           { r: 255, g: 0, b: 0 },     // red
         ];
         
-        // Draw multiple layers with different colors cycling
         for (let layer = 0; layer < 5; layer++) {
           const colorIndex = Math.floor((time * 2 + layer) % colors.length);
           const color = colors[colorIndex];
@@ -531,25 +514,125 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false }: GameCanvasProps) => {
           ctx.arc(player.x, player.y, player.radius + 35 - layer * 5, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (currentAura === "god") {
+        ctx.shadowBlur = 40;
+        ctx.shadowColor = "#ffffff";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 15, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.shadowBlur = 30;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 10, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (currentAura !== "none") {
+        const auraColors: Record<string, string> = {
+          blue: "0, 255, 255",
+          purple: "255, 0, 255",
+          fire: "255, 102, 0",
+          ice: "0, 255, 255",
+          lightning: "255, 255, 0",
+        };
+        
+        const color = auraColors[currentAura] || "0, 255, 255";
+        const gradient = ctx.createRadialGradient(
+          player.x, player.y, player.radius,
+          player.x, player.y, player.radius + 30
+        );
+        gradient.addColorStop(0, `rgba(${color}, 0.4)`);
+        gradient.addColorStop(1, `rgba(${color}, 0)`);
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 30, 0, Math.PI * 2);
+        ctx.fill();
+        
+        const gradient2 = ctx.createRadialGradient(
+          player.x, player.y, player.radius + 20,
+          player.x, player.y, player.radius + 40
+        );
+        gradient2.addColorStop(0, `rgba(${color}, 0.2)`);
+        gradient2.addColorStop(1, `rgba(${color}, 0)`);
+        ctx.fillStyle = gradient2;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius + 40, 0, Math.PI * 2);
+        ctx.fill();
       }
       
-      // Player body
-      if (secretSkin) {
-        // Rainbow cycling body
-        const time = Date.now() / 1000;
-        const hue = (time * 60) % 360;
-        ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
-        ctx.shadowBlur = 25;
-        ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
-      } else {
-        ctx.fillStyle = player.godMode ? "#ffffff" : "#00ffff";
-        ctx.shadowBlur = player.godMode ? 30 : 20;
-        ctx.shadowColor = player.godMode ? "#ffffff" : "#00ffff";
-      }
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-      ctx.fill();
       ctx.shadowBlur = 0;
+      
+      // Player body with shape rendering
+      const renderPlayerShape = () => {
+        if (secretSkin) {
+          const time = Date.now() / 1000;
+          const hue = (time * 60) % 360;
+          ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+          ctx.shadowBlur = 25;
+          ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+        } else {
+          ctx.fillStyle = player.godMode ? "#ffffff" : "#00ffff";
+          ctx.shadowBlur = player.godMode ? 30 : 20;
+          ctx.shadowColor = player.godMode ? "#ffffff" : "#00ffff";
+        }
+        
+        const size = player.radius;
+        ctx.beginPath();
+        
+        switch (equippedSkin) {
+          case "circle":
+            ctx.arc(player.x, player.y, size, 0, Math.PI * 2);
+            break;
+          case "square":
+            ctx.rect(player.x - size, player.y - size, size * 2, size * 2);
+            break;
+          case "triangle":
+            ctx.moveTo(player.x, player.y - size);
+            ctx.lineTo(player.x + size, player.y + size);
+            ctx.lineTo(player.x - size, player.y + size);
+            ctx.closePath();
+            break;
+          case "hexagon":
+            for (let i = 0; i < 6; i++) {
+              const angle = (Math.PI / 3) * i;
+              const x = player.x + size * Math.cos(angle);
+              const y = player.y + size * Math.sin(angle);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          case "star":
+            for (let i = 0; i < 10; i++) {
+              const angle = (Math.PI / 5) * i - Math.PI / 2;
+              const radius = i % 2 === 0 ? size : size / 2;
+              const x = player.x + radius * Math.cos(angle);
+              const y = player.y + radius * Math.sin(angle);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          case "diamond":
+            ctx.moveTo(player.x, player.y - size);
+            ctx.lineTo(player.x + size * 0.7, player.y);
+            ctx.lineTo(player.x, player.y + size);
+            ctx.lineTo(player.x - size * 0.7, player.y);
+            ctx.closePath();
+            break;
+        }
+        
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      };
+      
+      renderPlayerShape();
 
       // Draw slow field
       if (player.slowFieldRadius > 0) {
