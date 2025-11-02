@@ -637,9 +637,30 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
     setGameRunning(true);
   };
 
+  const handleMaxAbilities = () => {
+    setPlayer(prev => ({
+      ...prev,
+      damage: prev.damage * 10,
+      speed: prev.speed * 3,
+      attackSpeed: prev.attackSpeed * 5,
+      attackRange: prev.attackRange * 3,
+      maxHealth: prev.maxHealth * 5,
+      health: prev.maxHealth * 5,
+      piercing: Math.max(prev.piercing, 10),
+      multishot: Math.max(prev.multishot, 8),
+      projectileSize: prev.projectileSize * 3,
+      xpMultiplier: prev.xpMultiplier * 5,
+      healthRegen: prev.healthRegen + 50,
+      critChance: Math.min(prev.critChance + 0.5, 1),
+      critDamage: prev.critDamage * 3,
+      sawBlades: prev.sawBlades + 5,
+      slowFieldRadius: prev.slowFieldRadius + 300,
+    }));
+  };
+
   return (
     <div className="flex flex-col items-center gap-4">
-      <GameStats player={player} />
+      <GameStats player={player} onMaxAbilities={handleMaxAbilities} />
       <div className="relative">
         <canvas
           ref={canvasRef}

@@ -1,23 +1,73 @@
 import { Player } from "@/types/game";
 import { Progress } from "@/components/ui/progress";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface GameStatsProps {
   player: Player;
+  onMaxAbilities?: () => void;
 }
 
-const GameStats = ({ player }: GameStatsProps) => {
+const GameStats = ({ player, onMaxAbilities }: GameStatsProps) => {
   const healthPercent = (player.health / player.maxHealth) * 100;
   const xpPercent = (player.xp / player.xpToNextLevel) * 100;
+  const [clickSequence, setClickSequence] = useState<string[]>([]);
+  const { toast } = useToast();
+  const SECRET_SEQUENCE = ["L", "H", "E", "D"];
+
+  const handleLetterClick = (letter: string) => {
+    const newSequence = [...clickSequence, letter];
+    
+    if (newSequence.length > SECRET_SEQUENCE.length) {
+      setClickSequence([letter]);
+      return;
+    }
+
+    const isCorrectSoFar = SECRET_SEQUENCE.slice(0, newSequence.length).every(
+      (char, idx) => char === newSequence[idx]
+    );
+
+    if (!isCorrectSoFar) {
+      setClickSequence([letter]);
+      return;
+    }
+
+    setClickSequence(newSequence);
+
+    if (newSequence.length === SECRET_SEQUENCE.length) {
+      toast({
+        title: "🔥 GOD MODE ACTIVATED 🔥",
+        description: "All abilities maxed out!",
+        duration: 5000,
+      });
+      onMaxAbilities?.();
+      setClickSequence([]);
+    }
+  };
 
   return (
     <div className="w-full max-w-3xl space-y-3 p-4 bg-card/50 backdrop-blur-sm border-2 border-primary/30 rounded-lg">
       <div className="flex justify-between items-center">
         <div className="text-2xl font-bold text-primary animate-neon-pulse">
-          Level {player.level}
+          <span 
+            onClick={() => handleLetterClick("L")}
+            className="cursor-pointer hover:text-secondary transition-colors"
+            style={{ display: 'inline-block' }}
+          >
+            L
+          </span>
+          evel {player.level}
         </div>
         <div className="flex gap-4 text-sm">
           <div className="text-muted-foreground">
-            DMG: <span className="text-foreground font-bold">{Math.floor(player.damage)}</span>
+            <span 
+              onClick={() => handleLetterClick("D")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              D
+            </span>
+            MG: <span className="text-foreground font-bold">{Math.floor(player.damage)}</span>
           </div>
           <div className="text-muted-foreground">
             SPD: <span className="text-foreground font-bold">{player.speed.toFixed(1)}</span>
@@ -30,7 +80,16 @@ const GameStats = ({ player }: GameStatsProps) => {
       
       <div className="space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Health</span>
+          <span className="text-muted-foreground">
+            <span 
+              onClick={() => handleLetterClick("H")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              H
+            </span>
+            ealth
+          </span>
           <span className="text-foreground font-bold">
             {Math.floor(player.health)} / {player.maxHealth}
           </span>
@@ -46,7 +105,16 @@ const GameStats = ({ player }: GameStatsProps) => {
 
       <div className="space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Experience</span>
+          <span className="text-muted-foreground">
+            <span 
+              onClick={() => handleLetterClick("E")}
+              className="cursor-pointer hover:text-secondary transition-colors"
+              style={{ display: 'inline-block' }}
+            >
+              E
+            </span>
+            xperience
+          </span>
           <span className="text-secondary font-bold">
             {Math.floor(player.xp)} / {player.xpToNextLevel}
           </span>
