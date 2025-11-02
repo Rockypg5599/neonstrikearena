@@ -62,7 +62,7 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
     }
 
     const enemyType = getRandomEnemyType();
-    const baseHealth = (30 + player.level * 10) * enemyType.healthMultiplier;
+    const baseHealth = (50 + player.level * 15) * enemyType.healthMultiplier;
     const baseSpeed = (1 + player.level * 0.1) * enemyType.speedMultiplier;
     const baseDamage = (10 + player.level * 2) * enemyType.damageMultiplier;
     const baseXp = (20 + player.level * 5) * enemyType.xpMultiplier;
