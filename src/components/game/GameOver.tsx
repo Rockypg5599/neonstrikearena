@@ -8,9 +8,10 @@ interface GameOverProps {
   level: number;
   onRestart: () => void;
   onBackToMenu: () => void;
+  onContinue: () => void;
 }
 
-const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => {
+const GameOver = ({ isOpen, level, onRestart, onBackToMenu, onContinue }: GameOverProps) => {
   const [aClicked, setAClicked] = useState(false);
   const [typedSequence, setTypedSequence] = useState("");
   const [secretUnlocked, setSecretUnlocked] = useState(false);
@@ -84,13 +85,23 @@ const GameOver = ({ isOpen, level, onRestart, onBackToMenu }: GameOverProps) => 
             </p>
           </div>
           <div className="space-y-3">
+            {secretUnlocked && (
+              <Button
+                onClick={onContinue}
+                className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground animate-pulse"
+                style={{ boxShadow: "0 0 30px rgba(0, 255, 255, 0.8)" }}
+                size="lg"
+              >
+                🎮 Continue (Dev Secret) 🎮
+              </Button>
+            )}
             <Button
               onClick={onRestart}
-              className={`w-full bg-primary text-primary-foreground hover:bg-primary/90 ${secretUnlocked ? 'animate-pulse' : ''}`}
-              style={{ boxShadow: secretUnlocked ? "0 0 30px rgba(0, 255, 255, 0.8)" : "var(--shadow-neon-cyan)" }}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              style={{ boxShadow: "var(--shadow-neon-cyan)" }}
               size="lg"
             >
-              {secretUnlocked ? "🎮 Dev Mode - Play Again 🎮" : "Play Again"}
+              Play Again
             </Button>
             <Button
               onClick={onBackToMenu}

@@ -631,6 +631,12 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
     enemySpawnRef.current = 0;
   };
 
+  const handleContinue = () => {
+    setPlayer(prev => ({ ...prev, health: prev.maxHealth }));
+    setGameOver(false);
+    setGameRunning(true);
+  };
+
   return (
     <div className="flex flex-col items-center gap-4">
       <GameStats player={player} />
@@ -664,6 +670,7 @@ const GameCanvas = ({ onBackToMenu }: GameCanvasProps) => {
         level={player.level}
         onRestart={handleRestart}
         onBackToMenu={onBackToMenu}
+        onContinue={handleContinue}
       />
     </div>
   );
