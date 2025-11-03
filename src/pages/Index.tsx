@@ -113,6 +113,15 @@ const Index = () => {
     }
   };
 
+  const handleGodAuraUnlock = () => {
+    setShopState(prev => (
+      prev.purchasedAuras.includes("god")
+        ? prev
+        : { ...prev, purchasedAuras: [...prev.purchasedAuras, "god"] }
+    ));
+    toast({ title: "✨ Divine Power!", description: "God Aura unlocked!" });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95 text-foreground relative overflow-hidden">
       <NeonGrid />
@@ -140,6 +149,7 @@ const Index = () => {
               equippedAura={shopState.equippedAura}
               isHardcoreMode={isHardcoreMode}
               onHardcoreAuraUnlock={handleHardcoreAuraUnlock}
+              onGodAuraUnlock={handleGodAuraUnlock}
             />
           </div>
         )}

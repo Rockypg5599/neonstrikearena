@@ -43,9 +43,10 @@ interface GameCanvasProps {
   equippedAura?: AuraType;
   isHardcoreMode?: boolean;
   onHardcoreAuraUnlock?: () => void;
+  onGodAuraUnlock?: () => void;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
@@ -58,7 +59,8 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [wave, setWave] = useState(1);
   const lastAttackRef = useRef(0);
   const animationRef = useRef<number>();
-  const enemySpawnRef = useRef<number>(0);
+const enemySpawnRef = useRef<number>(0);
+const hardcoreUnlockTriggered = useRef(false);
 
   const spawnEnemy = useCallback(() => {
     const side = Math.floor(Math.random() * 4);
@@ -820,33 +822,41 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
     setGameRunning(true);
   };
 
-  const handleMaxAbilities = () => {
-    setPlayer(prev => ({
-      ...prev,
-      damage: prev.damage * 50,
-      speed: prev.speed * 5,
-      attackSpeed: prev.attackSpeed * 25,
-      attackRange: prev.attackRange * 5,
-      maxHealth: prev.maxHealth * 20,
-      health: prev.maxHealth * 20,
-      piercing: 999,
-      multishot: 36,
-      projectileSize: prev.projectileSize * 2,
-      xpMultiplier: prev.xpMultiplier * 10,
-      healthRegen: prev.healthRegen + 500,
-      critChance: 1,
-      critDamage: prev.critDamage * 10,
-      sawBlades: prev.sawBlades + 20,
-      slowFieldRadius: prev.slowFieldRadius + 800,
-      godMode: true,
-    }));
-  };
+const handleMaxAbilities = () => {
+  setPlayer(prev => ({
+    ...prev,
+    damage: prev.damage * 50,
+    speed: prev.speed * 5,
+    attackSpeed: prev.attackSpeed * 25,
+    attackRange: prev.attackRange * 5,
+    maxHealth: prev.maxHealth * 20,
+    health: prev.maxHealth * 20,
+    piercing: 999,
+    multishot: 36,
+    projectileSize: prev.projectileSize * 2,
+    xpMultiplier: prev.xpMultiplier * 10,
+    healthRegen: prev.healthRegen + 500,
+    critChance: 1,
+    critDamage: prev.critDamage * 10,
+    sawBlades: prev.sawBlades + 20,
+    slowFieldRadius: prev.slowFieldRadius + 800,
+    godMode: true,
+  }));
+  onGodAuraUnlock?.();
+};
 
-  const handleWaveSkip = (targetWave: number) => {
-    setWave(targetWave);
-  };
+const handleWaveSkip = (targetWave: number) => {
+  setWave(targetWave);
+};
 
-  return (
+useEffect(() => {
+  if (isHardcoreMode && wave >= 100 && !hardcoreUnlockTriggered.current) {
+    onHardcoreAuraUnlock?.();
+    hardcoreUnlockTriggered.current = true;
+  }
+}, [isHardcoreMode, wave, onHardcoreAuraUnlock]);
+
+return (
     <div className="flex flex-col items-center gap-4">
       <div className="w-full max-w-3xl flex justify-between items-center">
         <GameStats player={player} onMaxAbilities={handleMaxAbilities} wave={wave} isHardcoreMode={isHardcoreMode} onWaveSkip={handleWaveSkip} />
