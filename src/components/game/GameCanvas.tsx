@@ -57,6 +57,9 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [wave, setWave] = useState(1);
+  const [enemiesThisWave, setEnemiesThisWave] = useState(0);
+  const [enemiesToSpawn, setEnemiesToSpawn] = useState(10);
+  const [waveTransition, setWaveTransition] = useState(false);
   const lastAttackRef = useRef(0);
   const animationRef = useRef<number>();
 const enemySpawnRef = useRef<number>(0);
@@ -458,15 +461,28 @@ const hardcoreUnlockTriggered = useRef(false);
         }
       });
 
-      // Spawn enemies - increases with level
-      enemySpawnRef.current++;
-      const baseSpawnRate = 150;
-      const spawnRate = Math.max(30, baseSpawnRate - player.level * 3); // Faster spawns as level increases
-      const enemiesPerSpawn = Math.floor(1 + player.level / 3); // More enemies per spawn at higher levels
-      
-      if (enemySpawnRef.current % spawnRate === 0) {
-        const newEnemies = Array.from({ length: enemiesPerSpawn }, () => spawnEnemy());
-        setEnemies(prev => [...prev, ...newEnemies]);
+      // Wave-based enemy spawning
+      if (!waveTransition) {
+        enemySpawnRef.current++;
+        const spawnRate = 60; // Spawn every 60 frames (about 1 second)
+        
+        if (enemySpawnRef.current % spawnRate === 0 && enemiesThisWave < enemiesToSpawn) {
+          const enemiesPerSpawn = Math.min(2, enemiesToSpawn - enemiesThisWave);
+          const newEnemies = Array.from({ length: enemiesPerSpawn }, () => spawnEnemy());
+          setEnemies(prev => [...prev, ...newEnemies]);
+          setEnemiesThisWave(prev => prev + enemiesPerSpawn);
+        }
+
+        // Check if wave is complete (all enemies spawned and killed)
+        if (enemiesThisWave >= enemiesToSpawn && enemies.length === 0) {
+          setWaveTransition(true);
+          setTimeout(() => {
+            setWave(prev => prev + 1);
+            setEnemiesThisWave(0);
+            setEnemiesToSpawn(prev => Math.floor(prev * 1.3) + 5); // 30% more enemies + 5 each wave
+            setWaveTransition(false);
+          }, 2000);
+        }
       }
 
       // Draw grid
@@ -788,6 +804,25 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.fill();
       });
 
+      // Draw wave transition message
+      if (waveTransition) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        
+        ctx.fillStyle = "#00ffff";
+        ctx.font = "bold 48px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#00ffff";
+        ctx.fillText(`Wave ${wave + 1}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        
+        ctx.font = "24px monospace";
+        ctx.fillStyle = "#ff00ff";
+        ctx.shadowColor = "#ff00ff";
+        ctx.fillText("Get Ready!", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
+      }
+
       animationRef.current = requestAnimationFrame(gameLoop);
     };
 
@@ -813,6 +848,9 @@ const hardcoreUnlockTriggered = useRef(false);
     setGameOver(false);
     setGameRunning(true);
     setWave(1);
+    setEnemiesThisWave(0);
+    setEnemiesToSpawn(10);
+    setWaveTransition(false);
     enemySpawnRef.current = 0;
   };
 
@@ -847,6 +885,9 @@ const handleMaxAbilities = () => {
 
 const handleWaveSkip = (targetWave: number) => {
   setWave(targetWave);
+  setEnemiesThisWave(0);
+  setEnemiesToSpawn(Math.floor(10 * Math.pow(1.3, targetWave - 1)) + 5 * (targetWave - 1));
+  setEnemies([]);
 };
 
 useEffect(() => {
