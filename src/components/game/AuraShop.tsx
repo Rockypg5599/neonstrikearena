@@ -85,11 +85,14 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
           </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {AURAS.map((aura) => {
+          {AURAS.filter((aura) => {
+            const isSecretAura = aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore";
+            return !isSecretAura || purchasedAuras.includes(aura.id);
+          }).map((aura) => {
             const isPurchased = purchasedAuras.includes(aura.id);
             const isEquipped = equippedAura === aura.type;
             const canAfford = coins >= aura.price;
-            const isLocked = (aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore") && !isPurchased;
+            const isLocked = false;
 
             return (
               <Card key={aura.id} className={`border-2 ${isEquipped ? "border-secondary shadow-neon-magenta" : "border-muted"}`}>
