@@ -15,6 +15,7 @@ const Index = () => {
   const [secretSkinUnlocked, setSecretSkinUnlocked] = useState(false);
   const [hardcoreUnlocked, setHardcoreUnlocked] = useState(false);
   const [isHardcoreMode, setIsHardcoreMode] = useState(false);
+  const [devModeActive, setDevModeActive] = useState(false);
   const [shopState, setShopState] = useState<ShopState>({
     coins: 0,
     purchasedSkins: ["circle"],
@@ -122,6 +123,15 @@ const Index = () => {
     toast({ title: "✨ Divine Power!", description: "God Aura unlocked!" });
   };
 
+  const handleDevModeActivate = () => {
+    setDevModeActive(true);
+    setShopState(prev => ({ ...prev, coins: prev.coins + 10000 }));
+    toast({
+      title: "🔥 Developer Mode Active",
+      description: "Added 10,000 coins + Dev features unlocked!",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95 text-foreground relative overflow-hidden">
       <NeonGrid />
@@ -136,6 +146,8 @@ const Index = () => {
             onOpenAuraShop={() => setGameState("auraShop")}
             coins={shopState.coins}
             hardcoreUnlocked={hardcoreUnlocked}
+            equippedAura={shopState.equippedAura}
+            onDevModeActivate={handleDevModeActivate}
           />
         )}
         

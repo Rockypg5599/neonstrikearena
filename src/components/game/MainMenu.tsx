@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Play, HelpCircle, ShoppingBag, Sparkles, Coins, Skull } from "lucide-react";
 import { useState } from "react";
+import DevLogin from "./DevLogin";
+import { AuraType } from "@/types/shop";
 
 interface MainMenuProps {
   onStartGame: (hardcore?: boolean) => void;
@@ -10,17 +12,27 @@ interface MainMenuProps {
   onOpenAuraShop: () => void;
   coins: number;
   hardcoreUnlocked: boolean;
+  equippedAura: AuraType;
+  onDevModeActivate: () => void;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins, hardcoreUnlocked }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins, hardcoreUnlocked, equippedAura, onDevModeActivate }: MainMenuProps) => {
   const [nClicked, setNClicked] = useState(false);
   const [aClicked, setAClicked] = useState(false);
+  const [showDevLogin, setShowDevLogin] = useState(false);
 
   const handleLetterClick = (letter: 'n' | 'a') => {
     if (letter === 'n') {
       setNClicked(true);
     } else if (letter === 'a') {
       setAClicked(true);
+    }
+  };
+
+  const handleEClick = () => {
+    // Check if rainbow aura is equipped AND hardcore is unlocked
+    if (equippedAura === "rainbow" && hardcoreUnlocked) {
+      setShowDevLogin(true);
     }
   };
   return (
@@ -30,7 +42,8 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
           <span 
             className="cursor-default"
           >
-            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>EON
+            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>
+            <span onClick={handleEClick} className="cursor-default">E</span>ON
           </span>
           <span 
             onDoubleClick={onSecretUnlock}
@@ -107,6 +120,12 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
           How to Play
         </Button>
       </div>
+
+      <DevLogin
+        isOpen={showDevLogin}
+        onClose={() => setShowDevLogin(false)}
+        onLoginSuccess={onDevModeActivate}
+      />
     </div>
   );
 };
