@@ -43,7 +43,12 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
             className="cursor-default"
           >
             <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>
-            <span onClick={handleEClick} className="cursor-default">E</span>ON
+            <span 
+              onClick={handleEClick} 
+              className={equippedAura === "rainbow" && hardcoreUnlocked ? "cursor-pointer hover:text-green-500 transition-colors" : "cursor-default"}
+            >
+              E
+            </span>ON
           </span>
           <span 
             onDoubleClick={onSecretUnlock}
