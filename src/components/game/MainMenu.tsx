@@ -24,14 +24,14 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
   const handleLetterClick = (letter: 'n' | 'a') => {
     if (letter === 'n') {
       setNClicked(true);
-    } else if (letter === 'a') {
+    } else if (letter === 'a' && nClicked) {
       setAClicked(true);
     }
   };
 
   const handleEClick = () => {
-    // Check if rainbow aura is equipped AND hardcore is unlocked
-    if (equippedAura === "rainbow" && hardcoreUnlocked) {
+    // Check if N and A were clicked first, AND rainbow aura is equipped AND hardcore is unlocked
+    if (nClicked && aClicked && equippedAura === "rainbow" && hardcoreUnlocked) {
       setShowDevLogin(true);
     }
   };
@@ -42,10 +42,15 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
           <span 
             className="cursor-default"
           >
-            <span onClick={() => handleLetterClick('n')} className={nClicked ? "text-red-500" : ""}>N</span>
+            <span 
+              onClick={() => handleLetterClick('n')} 
+              className={nClicked ? "text-red-500 cursor-pointer" : "cursor-pointer hover:opacity-80 transition-opacity"}
+            >
+              N
+            </span>
             <span 
               onClick={handleEClick} 
-              className={equippedAura === "rainbow" && hardcoreUnlocked ? "cursor-pointer hover:text-green-500 transition-colors" : "cursor-default"}
+              className={nClicked && aClicked && equippedAura === "rainbow" && hardcoreUnlocked ? "cursor-pointer hover:text-green-500 transition-colors" : "cursor-default"}
             >
               E
             </span>ON
@@ -58,7 +63,7 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
           </span>
           <span 
             onClick={() => handleLetterClick('a')} 
-            className={aClicked ? "text-red-500 cursor-pointer" : "cursor-default"}
+            className={aClicked ? "text-red-500 cursor-pointer" : nClicked ? "cursor-pointer hover:opacity-80 transition-opacity" : "cursor-default"}
           >
             A
           </span>RENA
