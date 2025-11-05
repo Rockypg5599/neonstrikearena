@@ -13,12 +13,12 @@ interface SkinShopProps {
 }
 
 const SKINS: Skin[] = [
-  { id: "circle", name: "Classic Circle", shape: "circle", price: 0, color: "#00ffff" },
-  { id: "square", name: "Sharp Square", shape: "square", price: 100, color: "#ff00ff" },
-  { id: "triangle", name: "Delta Triangle", shape: "triangle", price: 150, color: "#ffff00" },
-  { id: "hexagon", name: "Hex Shield", shape: "hexagon", price: 200, color: "#00ff00" },
-  { id: "star", name: "Shining Star", shape: "star", price: 300, color: "#ff6600" },
-  { id: "diamond", name: "Prismatic Diamond", shape: "diamond", price: 400, color: "#ff0088" },
+  { id: "circle", name: "Classic Circle", shape: "circle", price: 0, color: "#00ffff", buff: { speed: 1 } },
+  { id: "square", name: "Sharp Square", shape: "square", price: 100, color: "#ff00ff", buff: { health: 1.15 } },
+  { id: "triangle", name: "Delta Triangle", shape: "triangle", price: 150, color: "#ffff00", buff: { damage: 1.2 } },
+  { id: "hexagon", name: "Hex Shield", shape: "hexagon", price: 200, color: "#00ff00", buff: { health: 1.25 } },
+  { id: "star", name: "Shining Star", shape: "star", price: 300, color: "#ff6600", buff: { xpMultiplier: 1.3 } },
+  { id: "diamond", name: "Prismatic Diamond", shape: "diamond", price: 400, color: "#ff0088", buff: { attackSpeed: 1.25 } },
 ];
 
 const SkinShop = ({ coins, purchasedSkins, equippedSkin, onBuySkin, onEquipSkin, onClose }: SkinShopProps) => {
@@ -89,6 +89,23 @@ const SkinShop = ({ coins, purchasedSkins, equippedSkin, onBuySkin, onEquipSkin,
                     <svg width="100" height="100" viewBox="0 0 100 100">
                       {renderShapePreview(skin.shape, skin.color)}
                     </svg>
+                  </div>
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    {skin.buff.speed && skin.buff.speed !== 1 && (
+                      <div>⚡ +{Math.round((skin.buff.speed - 1) * 100)}% Speed</div>
+                    )}
+                    {skin.buff.damage && (
+                      <div>⚔️ +{Math.round((skin.buff.damage - 1) * 100)}% Damage</div>
+                    )}
+                    {skin.buff.health && (
+                      <div>❤️ +{Math.round((skin.buff.health - 1) * 100)}% Health</div>
+                    )}
+                    {skin.buff.attackSpeed && (
+                      <div>🔥 +{Math.round((skin.buff.attackSpeed - 1) * 100)}% Attack Speed</div>
+                    )}
+                    {skin.buff.xpMultiplier && (
+                      <div>✨ +{Math.round((skin.buff.xpMultiplier - 1) * 100)}% XP Gain</div>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">

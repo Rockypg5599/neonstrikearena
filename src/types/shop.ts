@@ -2,12 +2,21 @@ export type PlayerShape = "circle" | "square" | "triangle" | "hexagon" | "star" 
 
 export type AuraType = "none" | "blue" | "purple" | "fire" | "ice" | "lightning" | "rainbow" | "god" | "hardcore";
 
+export interface StatBuff {
+  speed?: number;
+  damage?: number;
+  health?: number;
+  attackSpeed?: number;
+  xpMultiplier?: number;
+}
+
 export interface Skin {
   id: string;
   name: string;
   shape: PlayerShape;
   price: number;
   color: string;
+  buff: StatBuff;
 }
 
 export interface Aura {
@@ -16,6 +25,7 @@ export interface Aura {
   type: AuraType;
   price: number;
   description: string;
+  buff: StatBuff;
 }
 
 export interface ShopState {

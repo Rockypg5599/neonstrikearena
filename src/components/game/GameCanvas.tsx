@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Player, Enemy, Projectile, PowerUp } from "@/types/game";
 import { PlayerShape, AuraType } from "@/types/shop";
 import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType, getBossEnemyType } from "@/lib/gameLogic";
+import { getSkinBuff, getAuraBuff, applyBuffs } from "@/lib/shopBuffs";
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
 import GameOver from "./GameOver";
@@ -9,34 +10,6 @@ import { Button } from "@/components/ui/button";
 
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
-const INITIAL_PLAYER: Player = {
-  x: CANVAS_WIDTH / 2,
-  y: CANVAS_HEIGHT / 2,
-  radius: 15,
-  health: 100,
-  maxHealth: 100,
-  speed: 2.5,
-  level: 1,
-  xp: 0,
-  xpToNextLevel: 100,
-  damage: 10,
-  attackSpeed: 0.7,
-  attackRange: 180,
-  sawBlades: 0,
-  pets: [],
-  slowFieldRadius: 0,
-  piercing: 0,
-  multishot: 0,
-  projectileSize: 1,
-  xpMultiplier: 1,
-  healthRegen: 0,
-  critChance: 0,
-  critDamage: 2,
-  godMode: false,
-  shield: 0,
-  damageBoost: 1,
-  magnetRadius: 0,
-};
 
 interface GameCanvasProps {
   onBackToMenu: () => void;
@@ -51,7 +24,54 @@ interface GameCanvasProps {
 
 const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
+  
+  // Apply skin and aura buffs to initial player
+  const getInitialPlayer = useCallback((): Player => {
+    const skinBuff = getSkinBuff(equippedSkin);
+    const auraBuff = getAuraBuff(equippedAura);
+    const buffedStats = applyBuffs(
+      {
+        speed: 2.5,
+        damage: 10,
+        health: 100,
+        attackSpeed: 0.7,
+        xpMultiplier: 1,
+      },
+      skinBuff,
+      auraBuff
+    );
+    
+    return {
+      x: CANVAS_WIDTH / 2,
+      y: CANVAS_HEIGHT / 2,
+      radius: 15,
+      health: buffedStats.health,
+      maxHealth: buffedStats.health,
+      speed: buffedStats.speed,
+      level: 1,
+      xp: 0,
+      xpToNextLevel: 100,
+      damage: buffedStats.damage,
+      attackSpeed: buffedStats.attackSpeed,
+      attackRange: 180,
+      sawBlades: 0,
+      pets: [],
+      slowFieldRadius: 0,
+      piercing: 0,
+      multishot: 0,
+      projectileSize: 1,
+      xpMultiplier: buffedStats.xpMultiplier,
+      healthRegen: 0,
+      critChance: 0,
+      critDamage: 2,
+      godMode: false,
+      shield: 0,
+      damageBoost: 1,
+      magnetRadius: 0,
+    };
+  }, [equippedSkin, equippedAura]);
+  
+  const [player, setPlayer] = useState<Player>(getInitialPlayer());
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
   const [projectiles, setProjectiles] = useState<Projectile[]>([]);
   const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
@@ -1031,7 +1051,7 @@ const hardcoreUnlockTriggered = useRef(false);
   };
 
   const handleRestart = () => {
-    setPlayer(INITIAL_PLAYER);
+    setPlayer(getInitialPlayer());
     setEnemies([]);
     setProjectiles([]);
     setPowerUps([]);

@@ -13,15 +13,15 @@ interface AuraShopProps {
 }
 
 const AURAS: Aura[] = [
-  { id: "none", name: "No Aura", type: "none", price: 0, description: "Pure and simple" },
-  { id: "blue", name: "Cyan Pulse", type: "blue", price: 150, description: "Cool blue energy waves" },
-  { id: "purple", name: "Void Ring", type: "purple", price: 200, description: "Purple mystical circle" },
-  { id: "fire", name: "Flame Core", type: "fire", price: 250, description: "Burning orange fire" },
-  { id: "ice", name: "Frost Shield", type: "ice", price: 300, description: "Icy cyan protection" },
-  { id: "lightning", name: "Storm Aura", type: "lightning", price: 350, description: "Crackling yellow bolts" },
-  { id: "rainbow", name: "Rainbow Soul", type: "rainbow", price: 0, description: "Secret unlock only" },
-  { id: "god", name: "Divine Power", type: "god", price: 0, description: "God Mode exclusive" },
-  { id: "hardcore", name: "Hardcore Champion", type: "hardcore", price: 0, description: "Survive 100 waves in Hardcore" },
+  { id: "none", name: "No Aura", type: "none", price: 0, description: "Pure and simple", buff: {} },
+  { id: "blue", name: "Cyan Pulse", type: "blue", price: 150, description: "Cool blue energy waves", buff: { speed: 1.1 } },
+  { id: "purple", name: "Void Ring", type: "purple", price: 200, description: "Purple mystical circle", buff: { damage: 1.15 } },
+  { id: "fire", name: "Flame Core", type: "fire", price: 250, description: "Burning orange fire", buff: { damage: 1.2, attackSpeed: 1.1 } },
+  { id: "ice", name: "Frost Shield", type: "ice", price: 300, description: "Icy cyan protection", buff: { health: 1.2 } },
+  { id: "lightning", name: "Storm Aura", type: "lightning", price: 350, description: "Crackling yellow bolts", buff: { attackSpeed: 1.3 } },
+  { id: "rainbow", name: "Rainbow Soul", type: "rainbow", price: 0, description: "Secret unlock only", buff: { xpMultiplier: 1.5 } },
+  { id: "god", name: "Divine Power", type: "god", price: 0, description: "God Mode exclusive", buff: { speed: 1.5, damage: 1.5, health: 1.5 } },
+  { id: "hardcore", name: "Hardcore Champion", type: "hardcore", price: 0, description: "Survive 100 waves in Hardcore", buff: { damage: 1.3, xpMultiplier: 1.25 } },
 ];
 
 const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura, onClose }: AuraShopProps) => {
@@ -104,7 +104,24 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
                   <div className="flex justify-center my-4">
                     {renderAuraPreview(aura.type)}
                   </div>
-                  <CardDescription className="text-sm">{aura.description}</CardDescription>
+                  <CardDescription className="text-sm mb-2">{aura.description}</CardDescription>
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    {aura.buff.speed && aura.buff.speed !== 1 && (
+                      <div>⚡ +{Math.round((aura.buff.speed - 1) * 100)}% Speed</div>
+                    )}
+                    {aura.buff.damage && (
+                      <div>⚔️ +{Math.round((aura.buff.damage - 1) * 100)}% Damage</div>
+                    )}
+                    {aura.buff.health && (
+                      <div>❤️ +{Math.round((aura.buff.health - 1) * 100)}% Health</div>
+                    )}
+                    {aura.buff.attackSpeed && (
+                      <div>🔥 +{Math.round((aura.buff.attackSpeed - 1) * 100)}% Attack Speed</div>
+                    )}
+                    {aura.buff.xpMultiplier && (
+                      <div>✨ +{Math.round((aura.buff.xpMultiplier - 1) * 100)}% XP Gain</div>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   {isLocked ? (
