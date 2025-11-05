@@ -472,6 +472,11 @@ const hardcoreUnlockTriggered = useRef(false);
           const boss = spawnEnemy(true);
           setEnemies(prev => [...prev, boss]);
           setBossSpawned(true);
+          // Show transition only for boss waves
+          setWaveTransition(true);
+          setTimeout(() => {
+            setWaveTransition(false);
+          }, 2000);
         }
         
         // Spawn regular enemies
@@ -493,14 +498,11 @@ const hardcoreUnlockTriggered = useRef(false);
           : (enemiesThisWave >= enemiesToSpawn && enemies.length === 0);
           
         if (waveComplete) {
-          setWaveTransition(true);
-          setTimeout(() => {
-            setWave(prev => prev + 1);
-            setEnemiesThisWave(0);
-            setEnemiesToSpawn(prev => Math.floor(prev * 1.3) + 5); // 30% more enemies + 5 each wave
-            setBossSpawned(false);
-            setWaveTransition(false);
-          }, 2000);
+          // Silently increment wave without transition for regular waves
+          setWave(prev => prev + 1);
+          setEnemiesThisWave(0);
+          setEnemiesToSpawn(prev => Math.floor(prev * 1.3) + 5);
+          setBossSpawned(false);
         }
       }
 
@@ -823,25 +825,23 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.fill();
       });
 
-      // Draw wave transition message
+      // Draw boss wave announcement
       if (waveTransition) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         
-        const isBossWave = (wave + 1) % 5 === 0;
-        
-        ctx.fillStyle = isBossWave ? "#9900ff" : "#00ffff";
+        ctx.fillStyle = "#9900ff";
         ctx.font = "bold 48px monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.shadowBlur = 20;
-        ctx.shadowColor = isBossWave ? "#9900ff" : "#00ffff";
-        ctx.fillText(`Wave ${wave + 1}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        ctx.shadowColor = "#9900ff";
+        ctx.fillText(`Wave ${wave}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
         
         ctx.font = "24px monospace";
-        ctx.fillStyle = isBossWave ? "#FFD700" : "#ff00ff";
-        ctx.shadowColor = isBossWave ? "#FFD700" : "#ff00ff";
-        ctx.fillText(isBossWave ? "⚠️ BOSS INCOMING ⚠️" : "Get Ready!", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
+        ctx.fillStyle = "#FFD700";
+        ctx.shadowColor = "#FFD700";
+        ctx.fillText("⚠️ BOSS INCOMING ⚠️", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
       }
 
       animationRef.current = requestAnimationFrame(gameLoop);
