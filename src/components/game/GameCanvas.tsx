@@ -6,6 +6,7 @@ import { getSkinBuff, getAuraBuff, applyBuffs } from "@/lib/shopBuffs";
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
 import GameOver from "./GameOver";
+import DevMenu from "./DevMenu";
 import { Button } from "@/components/ui/button";
 
 const CANVAS_WIDTH = 800;
@@ -20,9 +21,10 @@ interface GameCanvasProps {
   isHardcoreMode?: boolean;
   onHardcoreAuraUnlock?: () => void;
   onGodAuraUnlock?: () => void;
+  devModeActive?: boolean;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   // Apply skin and aura buffs to initial player
@@ -80,6 +82,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [gameRunning, setGameRunning] = useState(true);
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [showDevMenu, setShowDevMenu] = useState(false);
   const [wave, setWave] = useState(1);
   const [enemiesThisWave, setEnemiesThisWave] = useState(0);
   const [enemiesToSpawn, setEnemiesToSpawn] = useState(5);
@@ -246,6 +249,12 @@ const hardcoreUnlockTriggered = useRef(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Toggle dev menu with ` key
+      if (e.key === "`" && devModeActive) {
+        e.preventDefault();
+        setShowDevMenu(prev => !prev);
+        return;
+      }
       setKeys(prev => new Set(prev).add(e.key.toLowerCase()));
     };
 
@@ -264,7 +273,7 @@ const hardcoreUnlockTriggered = useRef(false);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, []);
+  }, [devModeActive]);
 
   useEffect(() => {
     if (!gameRunning || showLevelUp || gameOver) return;
@@ -1101,6 +1110,22 @@ const handleWaveSkip = (targetWave: number) => {
   setEnemies([]);
 };
 
+const handleDevSpawnEnemies = useCallback((count: number) => {
+  const newEnemies = [];
+  for (let i = 0; i < count; i++) {
+    newEnemies.push(spawnEnemy(false));
+  }
+  setEnemies(prev => [...prev, ...newEnemies]);
+}, [spawnEnemy]);
+
+const handleDevClearEnemies = () => {
+  setEnemies([]);
+};
+
+const handleDevAddCoins = (amount: number) => {
+  onCoinsEarned?.(amount);
+};
+
 useEffect(() => {
   if (isHardcoreMode && wave >= 100 && !hardcoreUnlockTriggered.current) {
     onHardcoreAuraUnlock?.();
@@ -1140,6 +1165,7 @@ return (
       </div>
       <div className="text-sm text-muted-foreground">
         Controls: WASD or Arrow Keys to move • Auto-attack nearby enemies
+        {devModeActive && " • Press ` (backtick) to open Dev Menu"}
       </div>
       <LevelUpModal
         isOpen={showLevelUp}
@@ -1153,6 +1179,17 @@ return (
         onBackToMenu={onBackToMenu}
         onContinue={handleContinue}
       />
+      {devModeActive && (
+        <DevMenu
+          isOpen={showDevMenu}
+          onClose={() => setShowDevMenu(false)}
+          player={player}
+          onUpdatePlayer={setPlayer}
+          onSpawnEnemies={handleDevSpawnEnemies}
+          onClearEnemies={handleDevClearEnemies}
+          onAddCoins={handleDevAddCoins}
+        />
+      )}
     </div>
   );
 };

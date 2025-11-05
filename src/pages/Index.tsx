@@ -125,6 +125,7 @@ const Index = () => {
 
   const handleDevModeActivate = () => {
     setDevModeActive(true);
+    setHardcoreUnlocked(true);
     const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond"];
     const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore"];
     
@@ -136,7 +137,7 @@ const Index = () => {
     }));
     toast({
       title: "🔥 Developer Mode Active",
-      description: "All skins & auras unlocked + 10,000 coins!",
+      description: "All features unlocked + 10,000 coins + Dev Menu enabled!",
     });
   };
 
@@ -170,6 +171,7 @@ const Index = () => {
               isHardcoreMode={isHardcoreMode}
               onHardcoreAuraUnlock={handleHardcoreAuraUnlock}
               onGodAuraUnlock={handleGodAuraUnlock}
+              devModeActive={devModeActive}
             />
           </div>
         )}
