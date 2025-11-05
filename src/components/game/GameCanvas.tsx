@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Player, Enemy, Projectile } from "@/types/game";
 import { PlayerShape, AuraType } from "@/types/shop";
-import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType } from "@/lib/gameLogic";
+import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType, getBossEnemyType } from "@/lib/gameLogic";
 import GameStats from "./GameStats";
 import LevelUpModal from "./LevelUpModal";
 import GameOver from "./GameOver";
@@ -60,12 +60,13 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [enemiesThisWave, setEnemiesThisWave] = useState(0);
   const [enemiesToSpawn, setEnemiesToSpawn] = useState(10);
   const [waveTransition, setWaveTransition] = useState(false);
+  const [bossSpawned, setBossSpawned] = useState(false);
   const lastAttackRef = useRef(0);
   const animationRef = useRef<number>();
 const enemySpawnRef = useRef<number>(0);
 const hardcoreUnlockTriggered = useRef(false);
 
-  const spawnEnemy = useCallback(() => {
+  const spawnEnemy = useCallback((isBoss: boolean = false) => {
     const side = Math.floor(Math.random() * 4);
     let x = 0, y = 0;
     
@@ -76,7 +77,7 @@ const hardcoreUnlockTriggered = useRef(false);
       case 3: x = -30; y = Math.random() * CANVAS_HEIGHT; break;
     }
 
-    const enemyType = getRandomEnemyType();
+    const enemyType = isBoss ? getBossEnemyType() : getRandomEnemyType();
     const hardcoreMultiplier = isHardcoreMode ? 2.5 : 1;
     const waveMultiplier = 1 + (wave * 0.15);
     const baseHealth = (50 + player.level * 15) * enemyType.healthMultiplier * hardcoreMultiplier * waveMultiplier;
@@ -101,8 +102,9 @@ const hardcoreUnlockTriggered = useRef(false);
       shootSpeed: enemyType.shootSpeed,
       shootCooldown: enemyType.shootCooldown,
       lastShot: 0,
+      isBoss: isBoss,
     };
-  }, [player.level]);
+  }, [player.level, wave, isHardcoreMode]);
 
   const findNearestEnemy = useCallback(() => {
     let nearest: (Enemy & { id: string }) | null = null;
@@ -463,23 +465,40 @@ const hardcoreUnlockTriggered = useRef(false);
 
       // Wave-based enemy spawning
       if (!waveTransition) {
-        enemySpawnRef.current++;
-        const spawnRate = 60; // Spawn every 60 frames (about 1 second)
+        const isBossWave = wave % 5 === 0;
         
-        if (enemySpawnRef.current % spawnRate === 0 && enemiesThisWave < enemiesToSpawn) {
-          const enemiesPerSpawn = Math.min(2, enemiesToSpawn - enemiesThisWave);
-          const newEnemies = Array.from({ length: enemiesPerSpawn }, () => spawnEnemy());
-          setEnemies(prev => [...prev, ...newEnemies]);
-          setEnemiesThisWave(prev => prev + enemiesPerSpawn);
+        // Spawn boss at start of boss wave
+        if (isBossWave && !bossSpawned) {
+          const boss = spawnEnemy(true);
+          setEnemies(prev => [...prev, boss]);
+          setBossSpawned(true);
+        }
+        
+        // Spawn regular enemies
+        if (!isBossWave) {
+          enemySpawnRef.current++;
+          const spawnRate = 60; // Spawn every 60 frames (about 1 second)
+          
+          if (enemySpawnRef.current % spawnRate === 0 && enemiesThisWave < enemiesToSpawn) {
+            const enemiesPerSpawn = Math.min(2, enemiesToSpawn - enemiesThisWave);
+            const newEnemies = Array.from({ length: enemiesPerSpawn }, () => spawnEnemy());
+            setEnemies(prev => [...prev, ...newEnemies]);
+            setEnemiesThisWave(prev => prev + enemiesPerSpawn);
+          }
         }
 
-        // Check if wave is complete (all enemies spawned and killed)
-        if (enemiesThisWave >= enemiesToSpawn && enemies.length === 0) {
+        // Check if wave is complete
+        const waveComplete = isBossWave 
+          ? (bossSpawned && enemies.length === 0)
+          : (enemiesThisWave >= enemiesToSpawn && enemies.length === 0);
+          
+        if (waveComplete) {
           setWaveTransition(true);
           setTimeout(() => {
             setWave(prev => prev + 1);
             setEnemiesThisWave(0);
             setEnemiesToSpawn(prev => Math.floor(prev * 1.3) + 5); // 30% more enemies + 5 each wave
+            setBossSpawned(false);
             setWaveTransition(false);
           }, 2000);
         }
@@ -809,18 +828,20 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         
-        ctx.fillStyle = "#00ffff";
+        const isBossWave = (wave + 1) % 5 === 0;
+        
+        ctx.fillStyle = isBossWave ? "#9900ff" : "#00ffff";
         ctx.font = "bold 48px monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.shadowBlur = 20;
-        ctx.shadowColor = "#00ffff";
+        ctx.shadowColor = isBossWave ? "#9900ff" : "#00ffff";
         ctx.fillText(`Wave ${wave + 1}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
         
         ctx.font = "24px monospace";
-        ctx.fillStyle = "#ff00ff";
-        ctx.shadowColor = "#ff00ff";
-        ctx.fillText("Get Ready!", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
+        ctx.fillStyle = isBossWave ? "#FFD700" : "#ff00ff";
+        ctx.shadowColor = isBossWave ? "#FFD700" : "#ff00ff";
+        ctx.fillText(isBossWave ? "⚠️ BOSS INCOMING ⚠️" : "Get Ready!", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
       }
 
       animationRef.current = requestAnimationFrame(gameLoop);
@@ -851,6 +872,7 @@ const hardcoreUnlockTriggered = useRef(false);
     setEnemiesThisWave(0);
     setEnemiesToSpawn(10);
     setWaveTransition(false);
+    setBossSpawned(false);
     enemySpawnRef.current = 0;
   };
 

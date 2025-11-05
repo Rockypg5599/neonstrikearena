@@ -1,7 +1,7 @@
 import { Player, Enemy, Projectile, Position, Upgrade } from "@/types/game";
 
 export interface EnemyType {
-  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper";
+  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper" | "boss";
   color: string;
   radiusMultiplier: number;
   healthMultiplier: number;
@@ -13,6 +13,7 @@ export interface EnemyType {
   shootRange?: number;
   shootSpeed?: number;
   shootCooldown?: number;
+  isBoss?: boolean;
 }
 
 export const ENEMY_TYPES: EnemyType[] = [
@@ -84,6 +85,21 @@ export const ENEMY_TYPES: EnemyType[] = [
     shootSpeed: 10,
     shootCooldown: 3000,
   },
+  {
+    type: "boss",
+    color: "#9900ff", // Purple
+    radiusMultiplier: 3,
+    healthMultiplier: 20,
+    speedMultiplier: 0.6,
+    damageMultiplier: 3,
+    xpMultiplier: 10,
+    spawnWeight: 0, // Bosses don't spawn randomly
+    isShooter: true,
+    shootRange: 400,
+    shootSpeed: 8,
+    shootCooldown: 1000,
+    isBoss: true,
+  },
 ];
 
 export const getRandomEnemyType = (): EnemyType => {
@@ -98,6 +114,10 @@ export const getRandomEnemyType = (): EnemyType => {
   }
   
   return ENEMY_TYPES[0]; // Fallback to basic
+};
+
+export const getBossEnemyType = (): EnemyType => {
+  return ENEMY_TYPES.find(type => type.type === "boss") || ENEMY_TYPES[0];
 };
 
 export const calculateDistance = (a: Position, b: Position): number => {

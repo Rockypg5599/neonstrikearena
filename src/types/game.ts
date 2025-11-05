@@ -42,13 +42,14 @@ export interface Enemy extends Entity {
   speed: number;
   damage: number;
   xpValue: number;
-  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper";
+  type: "basic" | "fast" | "tank" | "elite" | "shooter" | "sniper" | "boss";
   color: string;
   isShooter?: boolean;
   shootRange?: number;
   shootSpeed?: number;
   shootCooldown?: number;
   lastShot?: number;
+  isBoss?: boolean;
 }
 
 export interface Projectile extends Position {
