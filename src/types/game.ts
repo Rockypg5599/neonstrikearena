@@ -28,6 +28,9 @@ export interface Player extends Entity {
   critChance: number;
   critDamage: number;
   godMode: boolean;
+  shield?: number;
+  damageBoost?: number;
+  magnetRadius?: number;
 }
 
 export interface Pet extends Position {
@@ -59,6 +62,13 @@ export interface Projectile extends Position {
   angle: number;
   targetId?: string;
   isEnemyProjectile?: boolean;
+}
+
+export interface PowerUp extends Position {
+  id: string;
+  type: "health" | "shield" | "damage" | "magnet" | "bomb";
+  radius: number;
+  duration?: number;
 }
 
 export interface Upgrade {

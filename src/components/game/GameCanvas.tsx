@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Player, Enemy, Projectile } from "@/types/game";
+import { Player, Enemy, Projectile, PowerUp } from "@/types/game";
 import { PlayerShape, AuraType } from "@/types/shop";
 import { calculateDistance, checkCollision, moveTowards, calculateAngle, getRandomEnemyType, getBossEnemyType } from "@/lib/gameLogic";
 import GameStats from "./GameStats";
@@ -33,6 +33,9 @@ const INITIAL_PLAYER: Player = {
   critChance: 0,
   critDamage: 2,
   godMode: false,
+  shield: 0,
+  damageBoost: 1,
+  magnetRadius: 0,
 };
 
 interface GameCanvasProps {
@@ -51,6 +54,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [player, setPlayer] = useState<Player>(INITIAL_PLAYER);
   const [enemies, setEnemies] = useState<(Enemy & { id: string })[]>([]);
   const [projectiles, setProjectiles] = useState<Projectile[]>([]);
+  const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
   const [sawBladeAngles, setSawBladeAngles] = useState<number[]>([]);
   const [keys, setKeys] = useState<Set<string>>(new Set());
   const [gameRunning, setGameRunning] = useState(true);
@@ -121,6 +125,37 @@ const hardcoreUnlockTriggered = useRef(false);
     return nearest;
   }, [enemies, player]);
 
+  const spawnPowerUp = useCallback((x: number, y: number) => {
+    // 30% chance to drop a power-up
+    if (Math.random() > 0.3) return;
+
+    const types: PowerUp['type'][] = ["health", "shield", "damage", "magnet", "bomb"];
+    const weights = [40, 20, 25, 10, 5]; // Health most common, bomb rarest
+    
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let random = Math.random() * totalWeight;
+    
+    let selectedType: PowerUp['type'] = "health";
+    for (let i = 0; i < types.length; i++) {
+      random -= weights[i];
+      if (random <= 0) {
+        selectedType = types[i];
+        break;
+      }
+    }
+
+    const powerUp: PowerUp = {
+      id: `powerup-${Date.now()}-${Math.random()}`,
+      type: selectedType,
+      x,
+      y,
+      radius: 12,
+      duration: selectedType === "health" ? undefined : 10000, // 10 seconds for temporary buffs
+    };
+
+    setPowerUps(prev => [...prev, powerUp]);
+  }, []);
+
   const shoot = useCallback(() => {
     const now = Date.now();
     const attackCooldown = 1000 / player.attackSpeed;
@@ -132,12 +167,13 @@ const hardcoreUnlockTriggered = useRef(false);
 
     const angle = calculateAngle(player, target);
     const baseRadius = 5 * player.projectileSize;
+    const finalDamage = player.damage * (player.damageBoost || 1);
     
     const newProjectiles = [{
       x: player.x,
       y: player.y,
       radius: baseRadius,
-      damage: player.damage,
+      damage: finalDamage,
       speed: 8,
       angle,
       targetId: target.id,
@@ -152,7 +188,7 @@ const hardcoreUnlockTriggered = useRef(false);
           x: player.x,
           y: player.y,
           radius: baseRadius,
-          damage: player.damage,
+          damage: finalDamage,
           speed: 8,
           angle: angle + (spreadAngle * Math.ceil(i / 2) * (i % 2 === 0 ? -1 : 1)),
           targetId: target.id,
@@ -368,6 +404,9 @@ const hardcoreUnlockTriggered = useRef(false);
               const newHealth = enemy.health - finalDamage;
               
               if (newHealth <= 0) {
+                // Spawn power-up at enemy location
+                spawnPowerUp(enemy.x, enemy.y);
+                
                 setPlayer(p => {
                   const xpGained = enemy.xpValue * p.xpMultiplier;
                   const newXp = p.xp + xpGained;
@@ -403,6 +442,12 @@ const hardcoreUnlockTriggered = useRef(false);
       setProjectiles(prev => prev.filter(proj => {
         if (proj.isEnemyProjectile && checkCollision(proj, player)) {
           setPlayer(p => {
+            // Shield absorbs damage first
+            if (p.shield && p.shield > 0) {
+              const shieldDamage = Math.min(p.shield, proj.damage);
+              return { ...p, shield: p.shield - shieldDamage };
+            }
+            
             const newHealth = p.health - proj.damage;
             if (newHealth <= 0) {
               setGameOver(true);
@@ -438,6 +483,7 @@ const hardcoreUnlockTriggered = useRef(false);
           if (dist < 15 + enemy.radius) {
             const newHealth = enemy.health - player.damage * 0.1; // Continuous damage
             if (newHealth <= 0) {
+              spawnPowerUp(enemy.x, enemy.y);
               setPlayer(p => ({ ...p, xp: p.xp + enemy.xpValue }));
               onCoinsEarned?.(Math.floor(enemy.xpValue / 10));
               return { ...enemy, health: 0 };
@@ -452,6 +498,12 @@ const hardcoreUnlockTriggered = useRef(false);
       enemies.forEach(enemy => {
         if (checkCollision(player, enemy)) {
           setPlayer(prev => {
+            // Shield absorbs damage first
+            if (prev.shield && prev.shield > 0) {
+              const shieldDamage = Math.min(prev.shield, 0.5);
+              return { ...prev, shield: prev.shield - shieldDamage };
+            }
+            
             const newHealth = prev.health - 0.5;
             if (newHealth <= 0) {
               setGameOver(true);
@@ -462,6 +514,59 @@ const hardcoreUnlockTriggered = useRef(false);
           });
         }
       });
+
+      // Power-up collection and effects
+      setPowerUps(prev => prev.filter(powerUp => {
+        const magnetRange = player.magnetRadius || 0;
+        const dist = calculateDistance(player, powerUp);
+        
+        // Auto-collect with magnet or manual collection
+        if (dist < powerUp.radius + player.radius || (magnetRange > 0 && dist < magnetRange)) {
+          // Apply power-up effect
+          switch (powerUp.type) {
+            case "health":
+              setPlayer(p => ({
+                ...p,
+                health: Math.min(p.maxHealth, p.health + 50)
+              }));
+              break;
+            case "shield":
+              setPlayer(p => ({ ...p, shield: (p.shield || 0) + 30 }));
+              setTimeout(() => {
+                setPlayer(p => ({ ...p, shield: Math.max(0, (p.shield || 0) - 30) }));
+              }, powerUp.duration);
+              break;
+            case "damage":
+              setPlayer(p => ({ ...p, damageBoost: (p.damageBoost || 1) + 0.5 }));
+              setTimeout(() => {
+                setPlayer(p => ({ ...p, damageBoost: Math.max(1, (p.damageBoost || 1) - 0.5) }));
+              }, powerUp.duration);
+              break;
+            case "magnet":
+              setPlayer(p => ({ ...p, magnetRadius: 200 }));
+              setTimeout(() => {
+                setPlayer(p => ({ ...p, magnetRadius: 0 }));
+              }, powerUp.duration);
+              break;
+            case "bomb":
+              // Damage all enemies on screen
+              setEnemies(prevEnemies => prevEnemies.map(enemy => {
+                const bombDamage = 100;
+                const newHealth = enemy.health - bombDamage;
+                if (newHealth <= 0) {
+                  spawnPowerUp(enemy.x, enemy.y);
+                  setPlayer(p => ({ ...p, xp: p.xp + enemy.xpValue }));
+                  onCoinsEarned?.(Math.floor(enemy.xpValue / 10));
+                  return { ...enemy, health: 0 };
+                }
+                return { ...enemy, health: newHealth };
+              }));
+              break;
+          }
+          return false; // Remove power-up
+        }
+        return true; // Keep power-up
+      }));
 
       // Wave-based enemy spawning
       if (!waveTransition) {
@@ -693,6 +798,16 @@ const hardcoreUnlockTriggered = useRef(false);
         }
         
         ctx.fill();
+        
+        // Draw shield effect if active
+        if (player.shield && player.shield > 0) {
+          ctx.strokeStyle = "rgba(0, 255, 255, 0.6)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, size + 8, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        
         ctx.shadowBlur = 0;
       };
       
@@ -808,6 +923,59 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.radius - 10, barWidth * healthPercent, barHeight);
       });
 
+      // Draw power-ups
+      powerUps.forEach(powerUp => {
+        // Get color and icon based on type
+        let color = "#ffffff";
+        let icon = "";
+        switch (powerUp.type) {
+          case "health":
+            color = "#00ff00";
+            icon = "❤️";
+            break;
+          case "shield":
+            color = "#00ffff";
+            icon = "🛡️";
+            break;
+          case "damage":
+            color = "#ff0000";
+            icon = "⚔️";
+            break;
+          case "magnet":
+            color = "#ffff00";
+            icon = "🧲";
+            break;
+          case "bomb":
+            color = "#ff6600";
+            icon = "💣";
+            break;
+        }
+        
+        // Draw glow
+        ctx.fillStyle = color;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = color;
+        ctx.beginPath();
+        ctx.arc(powerUp.x, powerUp.y, powerUp.radius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Draw icon
+        ctx.shadowBlur = 0;
+        ctx.font = "20px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(icon, powerUp.x, powerUp.y);
+        
+        // Draw magnet radius if active
+        if (player.magnetRadius && player.magnetRadius > 0) {
+          ctx.strokeStyle = "rgba(255, 255, 0, 0.2)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.magnetRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+
       // Draw projectiles
       ctx.shadowBlur = 0;
       projectiles.forEach(proj => {
@@ -866,6 +1034,7 @@ const hardcoreUnlockTriggered = useRef(false);
     setPlayer(INITIAL_PLAYER);
     setEnemies([]);
     setProjectiles([]);
+    setPowerUps([]);
     setGameOver(false);
     setGameRunning(true);
     setWave(1);
