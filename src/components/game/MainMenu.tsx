@@ -30,8 +30,8 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
   };
 
   const handleEClick = () => {
-    // Check if N and A were clicked first, AND rainbow aura is equipped AND hardcore is unlocked
-    if (nClicked && aClicked && equippedAura === "rainbow" && hardcoreUnlocked) {
+    // Check if N and A were clicked first, AND rainbow aura is equipped
+    if (nClicked && aClicked && equippedAura === "rainbow") {
       setShowDevLogin(true);
     }
   };
@@ -50,7 +50,7 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
             </span>
             <span 
               onClick={handleEClick} 
-              className={nClicked && aClicked && equippedAura === "rainbow" && hardcoreUnlocked ? "cursor-pointer hover:text-green-500 transition-colors" : "cursor-default"}
+              className={nClicked && aClicked && equippedAura === "rainbow" ? "cursor-pointer hover:text-green-500 transition-colors" : "cursor-default"}
             >
               E
             </span>ON
