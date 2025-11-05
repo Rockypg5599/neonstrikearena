@@ -125,10 +125,18 @@ const Index = () => {
 
   const handleDevModeActivate = () => {
     setDevModeActive(true);
-    setShopState(prev => ({ ...prev, coins: prev.coins + 10000 }));
+    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond"];
+    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore"];
+    
+    setShopState(prev => ({ 
+      ...prev, 
+      coins: prev.coins + 10000,
+      purchasedSkins: allSkins,
+      purchasedAuras: allAuras,
+    }));
     toast({
       title: "🔥 Developer Mode Active",
-      description: "Added 10,000 coins + Dev features unlocked!",
+      description: "All skins & auras unlocked + 10,000 coins!",
     });
   };
 
