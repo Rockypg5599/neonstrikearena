@@ -102,18 +102,30 @@ export const ENEMY_TYPES: EnemyType[] = [
   },
 ];
 
-export const getRandomEnemyType = (): EnemyType => {
-  const totalWeight = ENEMY_TYPES.reduce((sum, type) => sum + type.spawnWeight, 0);
+export const getRandomEnemyType = (wave: number = 1): EnemyType => {
+  // Filter enemy types based on wave progression
+  const availableTypes = ENEMY_TYPES.filter(type => {
+    if (type.type === "boss") return false; // Never spawn boss randomly
+    if (wave === 1) return type.type === "basic"; // Wave 1: only basic
+    if (wave === 2) return type.type === "basic" || type.type === "fast"; // Wave 2: basic + fast
+    if (wave === 3) return type.type === "basic" || type.type === "fast" || type.type === "tank"; // Wave 3: add tank
+    if (wave === 4) return type.type === "basic" || type.type === "fast" || type.type === "tank" || type.type === "shooter"; // Wave 4: add shooter
+    if (wave >= 5 && wave < 8) return type.type !== "sniper" && type.type !== "elite"; // Wave 5-7: all except sniper/elite
+    if (wave >= 8 && wave < 10) return type.type !== "elite"; // Wave 8-9: add sniper
+    return true; // Wave 10+: all types (except boss which is already filtered)
+  });
+  
+  const totalWeight = availableTypes.reduce((sum, type) => sum + type.spawnWeight, 0);
   let random = Math.random() * totalWeight;
   
-  for (const type of ENEMY_TYPES) {
+  for (const type of availableTypes) {
     random -= type.spawnWeight;
     if (random <= 0) {
       return type;
     }
   }
   
-  return ENEMY_TYPES[0]; // Fallback to basic
+  return availableTypes[0] || ENEMY_TYPES[0]; // Fallback
 };
 
 export const getBossEnemyType = (): EnemyType => {

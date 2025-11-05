@@ -62,7 +62,7 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [gameOver, setGameOver] = useState(false);
   const [wave, setWave] = useState(1);
   const [enemiesThisWave, setEnemiesThisWave] = useState(0);
-  const [enemiesToSpawn, setEnemiesToSpawn] = useState(10);
+  const [enemiesToSpawn, setEnemiesToSpawn] = useState(5);
   const [waveTransition, setWaveTransition] = useState(false);
   const [bossSpawned, setBossSpawned] = useState(false);
   const lastAttackRef = useRef(0);
@@ -81,7 +81,7 @@ const hardcoreUnlockTriggered = useRef(false);
       case 3: x = -30; y = Math.random() * CANVAS_HEIGHT; break;
     }
 
-    const enemyType = isBoss ? getBossEnemyType() : getRandomEnemyType();
+    const enemyType = isBoss ? getBossEnemyType() : getRandomEnemyType(wave);
     const hardcoreMultiplier = isHardcoreMode ? 2.5 : 1;
     const waveMultiplier = 1 + (wave * 0.15);
     const baseHealth = (50 + player.level * 15) * enemyType.healthMultiplier * hardcoreMultiplier * waveMultiplier;
@@ -587,7 +587,7 @@ const hardcoreUnlockTriggered = useRef(false);
         // Spawn regular enemies
         if (!isBossWave) {
           enemySpawnRef.current++;
-          const spawnRate = 60; // Spawn every 60 frames (about 1 second)
+          const spawnRate = 30; // Spawn every 30 frames (about 0.5 seconds - faster waves)
           
           if (enemySpawnRef.current % spawnRate === 0 && enemiesThisWave < enemiesToSpawn) {
             const enemiesPerSpawn = Math.min(2, enemiesToSpawn - enemiesThisWave);
@@ -1039,7 +1039,7 @@ const hardcoreUnlockTriggered = useRef(false);
     setGameRunning(true);
     setWave(1);
     setEnemiesThisWave(0);
-    setEnemiesToSpawn(10);
+    setEnemiesToSpawn(5);
     setWaveTransition(false);
     setBossSpawned(false);
     enemySpawnRef.current = 0;
