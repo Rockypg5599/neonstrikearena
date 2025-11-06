@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Play, HelpCircle, ShoppingBag, Sparkles, Coins, Skull } from "lucide-react";
+import { Play, HelpCircle, ShoppingBag, Sparkles, Coins, Skull, Settings } from "lucide-react";
 import { useState } from "react";
 import DevLogin from "./DevLogin";
 import { AuraType } from "@/types/shop";
@@ -10,13 +10,14 @@ interface MainMenuProps {
   onSecretUnlock: () => void;
   onOpenSkinShop: () => void;
   onOpenAuraShop: () => void;
+  onOpenSettings: () => void;
   coins: number;
   hardcoreUnlocked: boolean;
   equippedAura: AuraType;
   onDevModeActivate: () => void;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, coins, hardcoreUnlocked, equippedAura, onDevModeActivate }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, onOpenSettings, coins, hardcoreUnlocked, equippedAura, onDevModeActivate }: MainMenuProps) => {
   const [nClicked, setNClicked] = useState(false);
   const [aClicked, setAClicked] = useState(false);
   const [showDevLogin, setShowDevLogin] = useState(false);
@@ -120,15 +121,27 @@ const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onO
           </Button>
         </div>
 
-        <Button
-          onClick={onShowHelp}
-          variant="outline"
-          size="lg"
-          className="text-xl h-16 gap-3"
-        >
-          <HelpCircle className="w-6 h-6" />
-          How to Play
-        </Button>
+        <div className="grid grid-cols-2 gap-4">
+          <Button
+            onClick={onShowHelp}
+            variant="outline"
+            size="lg"
+            className="text-lg h-16 gap-2"
+          >
+            <HelpCircle className="w-5 h-5" />
+            Help
+          </Button>
+
+          <Button
+            onClick={onOpenSettings}
+            variant="outline"
+            size="lg"
+            className="text-lg h-16 gap-2"
+          >
+            <Settings className="w-5 h-5" />
+            Settings
+          </Button>
+        </div>
       </div>
 
       <DevLogin

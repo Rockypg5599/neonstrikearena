@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import NeonGrid from "@/components/NeonGrid";
 import GameCanvas from "@/components/game/GameCanvas";
 import MainMenu from "@/components/game/MainMenu";
 import HelpMenu from "@/components/game/HelpMenu";
 import SkinShop from "@/components/game/SkinShop";
 import AuraShop from "@/components/game/AuraShop";
+import SettingsMenu, { GameSettings } from "@/components/game/SettingsMenu";
 import { useToast } from "@/hooks/use-toast";
 import { ShopState, Skin, Aura, PlayerShape, AuraType } from "@/types/shop";
 
-type GameState = "menu" | "playing" | "help" | "skinShop" | "auraShop";
+type GameState = "menu" | "playing" | "help" | "skinShop" | "auraShop" | "settings";
 
 const Index = () => {
   const [gameState, setGameState] = useState<GameState>("menu");
@@ -23,7 +24,35 @@ const Index = () => {
     equippedSkin: "circle",
     equippedAura: "none",
   });
+  
+  // Load settings from localStorage or use defaults
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    const saved = localStorage.getItem("gameSettings");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // If parsing fails, return defaults
+      }
+    }
+    return {
+      soundEnabled: true,
+      musicEnabled: true,
+      soundVolume: 70,
+      musicVolume: 50,
+      showFPS: false,
+      particleEffects: true,
+      screenShake: true,
+      touchSensitivity: 1,
+    };
+  });
+  
   const { toast } = useToast();
+
+  // Save settings to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem("gameSettings", JSON.stringify(settings));
+  }, [settings]);
 
   const handleStartGame = (hardcore: boolean = false) => {
     setIsHardcoreMode(hardcore);
@@ -153,6 +182,7 @@ const Index = () => {
             onSecretUnlock={handleSecretUnlock}
             onOpenSkinShop={() => setGameState("skinShop")}
             onOpenAuraShop={() => setGameState("auraShop")}
+            onOpenSettings={() => setGameState("settings")}
             coins={shopState.coins}
             hardcoreUnlocked={hardcoreUnlocked}
             equippedAura={shopState.equippedAura}
@@ -198,6 +228,14 @@ const Index = () => {
             equippedAura={shopState.equippedAura}
             onBuyAura={handleBuyAura}
             onEquipAura={handleEquipAura}
+            onClose={() => setGameState("menu")}
+          />
+        )}
+
+        {gameState === "settings" && (
+          <SettingsMenu
+            settings={settings}
+            onSettingsChange={setSettings}
             onClose={() => setGameState("menu")}
           />
         )}
