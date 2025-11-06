@@ -26,6 +26,10 @@ interface GameCanvasProps {
 
 const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [cameraX, setCameraX] = useState(0);
+  const [cameraY, setCameraY] = useState(0);
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
+  const [touchMove, setTouchMove] = useState<{ x: number; y: number } | null>(null);
   
   // Apply skin and aura buffs to initial player
   const getInitialPlayer = useCallback((): Player => {
@@ -97,11 +101,12 @@ const hardcoreUnlockTriggered = useRef(false);
     const side = Math.floor(Math.random() * 4);
     let x = 0, y = 0;
     
+    // Spawn relative to camera position for infinite map
     switch(side) {
-      case 0: x = Math.random() * CANVAS_WIDTH; y = -30; break;
-      case 1: x = CANVAS_WIDTH + 30; y = Math.random() * CANVAS_HEIGHT; break;
-      case 2: x = Math.random() * CANVAS_WIDTH; y = CANVAS_HEIGHT + 30; break;
-      case 3: x = -30; y = Math.random() * CANVAS_HEIGHT; break;
+      case 0: x = cameraX + Math.random() * CANVAS_WIDTH; y = cameraY - 30; break;
+      case 1: x = cameraX + CANVAS_WIDTH + 30; y = cameraY + Math.random() * CANVAS_HEIGHT; break;
+      case 2: x = cameraX + Math.random() * CANVAS_WIDTH; y = cameraY + CANVAS_HEIGHT + 30; break;
+      case 3: x = cameraX - 30; y = cameraY + Math.random() * CANVAS_HEIGHT; break;
     }
 
     const enemyType = isBoss ? getBossEnemyType() : getRandomEnemyType(wave);
@@ -131,7 +136,7 @@ const hardcoreUnlockTriggered = useRef(false);
       lastShot: 0,
       isBoss: isBoss,
     };
-  }, [player.level, wave, isHardcoreMode]);
+  }, [player.level, wave, isHardcoreMode, cameraX, cameraY]);
 
   const findNearestEnemy = useCallback(() => {
     let nearest: (Enemy & { id: string }) | null = null;
@@ -292,13 +297,26 @@ const hardcoreUnlockTriggered = useRef(false);
         let newX = prev.x;
         let newY = prev.y;
 
+        // Keyboard controls
         if (keys.has("w") || keys.has("arrowup")) newY -= prev.speed;
         if (keys.has("s") || keys.has("arrowdown")) newY += prev.speed;
         if (keys.has("a") || keys.has("arrowleft")) newX -= prev.speed;
         if (keys.has("d") || keys.has("arrowright")) newX += prev.speed;
 
-        newX = Math.max(prev.radius, Math.min(CANVAS_WIDTH - prev.radius, newX));
-        newY = Math.max(prev.radius, Math.min(CANVAS_HEIGHT - prev.radius, newY));
+        // Touch controls
+        if (touchMove && touchStart) {
+          const dx = touchMove.x - touchStart.x;
+          const dy = touchMove.y - touchStart.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance > 10) {
+            const normalizedDx = dx / distance;
+            const normalizedDy = dy / distance;
+            newX += normalizedDx * prev.speed;
+            newY += normalizedDy * prev.speed;
+          }
+        }
+
+        // No boundaries - infinite map
 
         // Update pets to follow player with delay
         const updatedPets = prev.pets.map((pet, index) => {
@@ -324,6 +342,10 @@ const hardcoreUnlockTriggered = useRef(false);
 
         return { ...prev, x: newX, y: newY, pets: updatedPets };
       });
+
+      // Update camera to follow player smoothly
+      setCameraX(player.x - CANVAS_WIDTH / 2);
+      setCameraY(player.y - CANVAS_HEIGHT / 2);
 
       // Health regeneration
       if (player.healthRegen > 0) {
@@ -640,37 +662,45 @@ const hardcoreUnlockTriggered = useRef(false);
         }
       }
 
-      // Draw grid
+      // Draw infinite grid with camera offset
       ctx.strokeStyle = "rgba(0, 255, 255, 0.1)";
       ctx.lineWidth = 1;
-      for (let x = 0; x < CANVAS_WIDTH; x += 50) {
+      
+      const gridSize = 50;
+      const startX = Math.floor(cameraX / gridSize) * gridSize;
+      const startY = Math.floor(cameraY / gridSize) * gridSize;
+      
+      for (let x = startX; x < cameraX + CANVAS_WIDTH + gridSize; x += gridSize) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, CANVAS_HEIGHT);
+        ctx.moveTo(x - cameraX, 0);
+        ctx.lineTo(x - cameraX, CANVAS_HEIGHT);
         ctx.stroke();
       }
-      for (let y = 0; y < CANVAS_HEIGHT; y += 50) {
+      for (let y = startY; y < cameraY + CANVAS_HEIGHT + gridSize; y += gridSize) {
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(CANVAS_WIDTH, y);
+        ctx.moveTo(0, y - cameraY);
+        ctx.lineTo(CANVAS_WIDTH, y - cameraY);
         ctx.stroke();
       }
 
-      // Draw player
+      // Draw player (apply camera offset to all positions)
+      const playerScreenX = player.x - cameraX;
+      const playerScreenY = player.y - cameraY;
+      
       // Draw auras based on equipped aura
       const currentAura = secretSkin ? "rainbow" : (player.godMode ? "god" : equippedAura);
       
       if (currentAura === "hardcore") {
         const gradient = ctx.createRadialGradient(
-          player.x, player.y, player.radius,
-          player.x, player.y, player.radius + 45
+          playerScreenX, playerScreenY, player.radius,
+          playerScreenX, playerScreenY, player.radius + 45
         );
         gradient.addColorStop(0, "rgba(255, 0, 0, 0.5)");
         gradient.addColorStop(0.5, "rgba(0, 0, 0, 0.3)");
         gradient.addColorStop(1, "rgba(255, 0, 0, 0)");
         ctx.fillStyle = gradient;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 45, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 45, 0, Math.PI * 2);
         ctx.fill();
         
         // Pulsing ring
@@ -678,7 +708,7 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.strokeStyle = "rgba(255, 0, 0, 0.6)";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 35 + pulseSize, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 35 + pulseSize, 0, Math.PI * 2);
         ctx.stroke();
       } else if (currentAura === "rainbow") {
         const time = Date.now() / 1000;
@@ -702,14 +732,14 @@ const hardcoreUnlockTriggered = useRef(false);
           const b = Math.floor(color.b * (1 - blend) + nextColor.b * blend);
           
           const gradient = ctx.createRadialGradient(
-            player.x, player.y, player.radius,
-            player.x, player.y, player.radius + 35 - layer * 5
+            playerScreenX, playerScreenY, player.radius,
+            playerScreenX, playerScreenY, player.radius + 35 - layer * 5
           );
           gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.3 - layer * 0.05})`);
           gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
           ctx.fillStyle = gradient;
           ctx.beginPath();
-          ctx.arc(player.x, player.y, player.radius + 35 - layer * 5, 0, Math.PI * 2);
+          ctx.arc(playerScreenX, playerScreenY, player.radius + 35 - layer * 5, 0, Math.PI * 2);
           ctx.fill();
         }
       } else if (currentAura === "god") {
@@ -717,19 +747,19 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.shadowColor = "#ffffff";
         ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 15, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 15, 0, Math.PI * 2);
         ctx.fill();
         
         ctx.shadowBlur = 30;
         ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 10, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 10, 0, Math.PI * 2);
         ctx.fill();
         
         ctx.shadowBlur = 20;
         ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 5, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 5, 0, Math.PI * 2);
         ctx.fill();
       } else if (currentAura !== "none") {
         const auraColors: Record<string, string> = {
@@ -742,25 +772,25 @@ const hardcoreUnlockTriggered = useRef(false);
         
         const color = auraColors[currentAura] || "0, 255, 255";
         const gradient = ctx.createRadialGradient(
-          player.x, player.y, player.radius,
-          player.x, player.y, player.radius + 30
+          playerScreenX, playerScreenY, player.radius,
+          playerScreenX, playerScreenY, player.radius + 30
         );
         gradient.addColorStop(0, `rgba(${color}, 0.4)`);
         gradient.addColorStop(1, `rgba(${color}, 0)`);
         ctx.fillStyle = gradient;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 30, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 30, 0, Math.PI * 2);
         ctx.fill();
         
         const gradient2 = ctx.createRadialGradient(
-          player.x, player.y, player.radius + 20,
-          player.x, player.y, player.radius + 40
+          playerScreenX, playerScreenY, player.radius + 20,
+          playerScreenX, playerScreenY, player.radius + 40
         );
         gradient2.addColorStop(0, `rgba(${color}, 0.2)`);
         gradient2.addColorStop(1, `rgba(${color}, 0)`);
         ctx.fillStyle = gradient2;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 40, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.radius + 40, 0, Math.PI * 2);
         ctx.fill();
       }
       
@@ -785,22 +815,22 @@ const hardcoreUnlockTriggered = useRef(false);
         
         switch (equippedSkin) {
           case "circle":
-            ctx.arc(player.x, player.y, size, 0, Math.PI * 2);
+            ctx.arc(playerScreenX, playerScreenY, size, 0, Math.PI * 2);
             break;
           case "square":
-            ctx.rect(player.x - size, player.y - size, size * 2, size * 2);
+            ctx.rect(playerScreenX - size, playerScreenY - size, size * 2, size * 2);
             break;
           case "triangle":
-            ctx.moveTo(player.x, player.y - size);
-            ctx.lineTo(player.x + size, player.y + size);
-            ctx.lineTo(player.x - size, player.y + size);
+            ctx.moveTo(playerScreenX, playerScreenY - size);
+            ctx.lineTo(playerScreenX + size, playerScreenY + size);
+            ctx.lineTo(playerScreenX - size, playerScreenY + size);
             ctx.closePath();
             break;
           case "hexagon":
             for (let i = 0; i < 6; i++) {
               const angle = (Math.PI / 3) * i;
-              const x = player.x + size * Math.cos(angle);
-              const y = player.y + size * Math.sin(angle);
+              const x = playerScreenX + size * Math.cos(angle);
+              const y = playerScreenY + size * Math.sin(angle);
               if (i === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
@@ -810,18 +840,18 @@ const hardcoreUnlockTriggered = useRef(false);
             for (let i = 0; i < 10; i++) {
               const angle = (Math.PI / 5) * i - Math.PI / 2;
               const radius = i % 2 === 0 ? size : size / 2;
-              const x = player.x + radius * Math.cos(angle);
-              const y = player.y + radius * Math.sin(angle);
+              const x = playerScreenX + radius * Math.cos(angle);
+              const y = playerScreenY + radius * Math.sin(angle);
               if (i === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);
             }
             ctx.closePath();
             break;
           case "diamond":
-            ctx.moveTo(player.x, player.y - size);
-            ctx.lineTo(player.x + size * 0.7, player.y);
-            ctx.lineTo(player.x, player.y + size);
-            ctx.lineTo(player.x - size * 0.7, player.y);
+            ctx.moveTo(playerScreenX, playerScreenY - size);
+            ctx.lineTo(playerScreenX + size * 0.7, playerScreenY);
+            ctx.lineTo(playerScreenX, playerScreenY + size);
+            ctx.lineTo(playerScreenX - size * 0.7, playerScreenY);
             ctx.closePath();
             break;
         }
@@ -833,7 +863,7 @@ const hardcoreUnlockTriggered = useRef(false);
           ctx.strokeStyle = "rgba(0, 255, 255, 0.6)";
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(player.x, player.y, size + 8, 0, Math.PI * 2);
+          ctx.arc(playerScreenX, playerScreenY, size + 8, 0, Math.PI * 2);
           ctx.stroke();
         }
         
@@ -848,20 +878,20 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.slowFieldRadius, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.slowFieldRadius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         
         ctx.fillStyle = "rgba(0, 255, 255, 0.05)";
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.slowFieldRadius, 0, Math.PI * 2);
+        ctx.arc(playerScreenX, playerScreenY, player.slowFieldRadius, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Draw saw blades
       sawBladeAngles.forEach((angle) => {
-        const sawX = player.x + Math.cos(angle) * 60;
-        const sawY = player.y + Math.sin(angle) * 60;
+        const sawX = playerScreenX + Math.cos(angle) * 60;
+        const sawY = playerScreenY + Math.sin(angle) * 60;
         
         ctx.fillStyle = "#ffff00";
         ctx.shadowBlur = 15;
@@ -889,19 +919,22 @@ const hardcoreUnlockTriggered = useRef(false);
 
       // Draw pets
       player.pets.forEach((pet) => {
+        const petScreenX = pet.x - cameraX;
+        const petScreenY = pet.y - cameraY;
+        
         ctx.fillStyle = "#00ff00";
         ctx.shadowBlur = 12;
         ctx.shadowColor = "#00ff00";
         ctx.beginPath();
-        ctx.arc(pet.x, pet.y, pet.radius, 0, Math.PI * 2);
+        ctx.arc(petScreenX, petScreenY, pet.radius, 0, Math.PI * 2);
         ctx.fill();
         
         // Pet antenna
         ctx.strokeStyle = "#00ff00";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(pet.x, pet.y - pet.radius);
-        ctx.lineTo(pet.x, pet.y - pet.radius - 5);
+        ctx.moveTo(petScreenX, petScreenY - pet.radius);
+        ctx.lineTo(petScreenX, petScreenY - pet.radius - 5);
         ctx.stroke();
       });
       
@@ -909,11 +942,14 @@ const hardcoreUnlockTriggered = useRef(false);
 
       // Draw enemies
       enemies.forEach(enemy => {
+        const enemyScreenX = enemy.x - cameraX;
+        const enemyScreenY = enemy.y - cameraY;
+        
         ctx.fillStyle = enemy.color;
         ctx.shadowBlur = 15;
         ctx.shadowColor = enemy.color;
         ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+        ctx.arc(enemyScreenX, enemyScreenY, enemy.radius, 0, Math.PI * 2);
         ctx.fill();
         
         // Add extra visual indicators for special types
@@ -921,7 +957,7 @@ const hardcoreUnlockTriggered = useRef(false);
           ctx.strokeStyle = enemy.color;
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(enemy.x, enemy.y, enemy.radius + 3, 0, Math.PI * 2);
+          ctx.arc(enemyScreenX, enemyScreenY, enemy.radius + 3, 0, Math.PI * 2);
           ctx.stroke();
         }
         
@@ -931,12 +967,12 @@ const hardcoreUnlockTriggered = useRef(false);
           ctx.lineWidth = 2;
           const crosshairSize = 5;
           ctx.beginPath();
-          ctx.moveTo(enemy.x - crosshairSize, enemy.y);
-          ctx.lineTo(enemy.x + crosshairSize, enemy.y);
+          ctx.moveTo(enemyScreenX - crosshairSize, enemyScreenY);
+          ctx.lineTo(enemyScreenX + crosshairSize, enemyScreenY);
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(enemy.x, enemy.y - crosshairSize);
-          ctx.lineTo(enemy.x, enemy.y + crosshairSize);
+          ctx.moveTo(enemyScreenX, enemyScreenY - crosshairSize);
+          ctx.lineTo(enemyScreenX, enemyScreenY + crosshairSize);
           ctx.stroke();
         }
         
@@ -947,13 +983,16 @@ const hardcoreUnlockTriggered = useRef(false);
         
         ctx.shadowBlur = 0;
         ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
-        ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.radius - 10, barWidth, barHeight);
+        ctx.fillRect(enemyScreenX - barWidth/2, enemyScreenY - enemy.radius - 10, barWidth, barHeight);
         ctx.fillStyle = "#00ff00";
-        ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.radius - 10, barWidth * healthPercent, barHeight);
+        ctx.fillRect(enemyScreenX - barWidth/2, enemyScreenY - enemy.radius - 10, barWidth * healthPercent, barHeight);
       });
 
       // Draw power-ups
       powerUps.forEach(powerUp => {
+        const powerUpScreenX = powerUp.x - cameraX;
+        const powerUpScreenY = powerUp.y - cameraY;
+        
         // Get color and icon based on type
         let color = "#ffffff";
         let icon = "";
@@ -985,7 +1024,7 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.shadowBlur = 20;
         ctx.shadowColor = color;
         ctx.beginPath();
-        ctx.arc(powerUp.x, powerUp.y, powerUp.radius, 0, Math.PI * 2);
+        ctx.arc(powerUpScreenX, powerUpScreenY, powerUp.radius, 0, Math.PI * 2);
         ctx.fill();
         
         // Draw icon
@@ -993,14 +1032,14 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.font = "20px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(icon, powerUp.x, powerUp.y);
+        ctx.fillText(icon, powerUpScreenX, powerUpScreenY);
         
         // Draw magnet radius if active
         if (player.magnetRadius && player.magnetRadius > 0) {
           ctx.strokeStyle = "rgba(255, 255, 0, 0.2)";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(player.x, player.y, player.magnetRadius, 0, Math.PI * 2);
+          ctx.arc(playerScreenX, playerScreenY, player.magnetRadius, 0, Math.PI * 2);
           ctx.stroke();
         }
       });
@@ -1008,6 +1047,9 @@ const hardcoreUnlockTriggered = useRef(false);
       // Draw projectiles
       ctx.shadowBlur = 0;
       projectiles.forEach(proj => {
+        const projScreenX = proj.x - cameraX;
+        const projScreenY = proj.y - cameraY;
+        
         if (proj.isEnemyProjectile) {
           ctx.fillStyle = "#ff0000";
           ctx.shadowBlur = 8;
@@ -1018,7 +1060,7 @@ const hardcoreUnlockTriggered = useRef(false);
           ctx.shadowColor = "#ffff00";
         }
         ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.arc(projScreenX, projScreenY, proj.radius, 0, Math.PI * 2);
         ctx.fill();
       });
 
@@ -1051,7 +1093,7 @@ const hardcoreUnlockTriggered = useRef(false);
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [gameRunning, showLevelUp, gameOver, keys, player, enemies, projectiles, shoot, spawnEnemy]);
+  }, [gameRunning, showLevelUp, gameOver, keys, player, enemies, projectiles, shoot, spawnEnemy, cameraX, cameraY, touchMove, touchStart]);
 
   const handleUpgradeSelect = (upgradeFn: (p: Player) => Player) => {
     setPlayer(upgradeFn);
@@ -1060,7 +1102,10 @@ const hardcoreUnlockTriggered = useRef(false);
   };
 
   const handleRestart = () => {
-    setPlayer(getInitialPlayer());
+    const initialPlayer = getInitialPlayer();
+    setPlayer(initialPlayer);
+    setCameraX(initialPlayer.x - CANVAS_WIDTH / 2);
+    setCameraY(initialPlayer.y - CANVAS_HEIGHT / 2);
     setEnemies([]);
     setProjectiles([]);
     setPowerUps([]);
@@ -1152,8 +1197,47 @@ return (
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
           className="border-2 border-primary rounded-lg"
-          style={{ boxShadow: "var(--shadow-neon-cyan)" }}
+          style={{ boxShadow: "var(--shadow-neon-cyan)", touchAction: "none" }}
+          onTouchStart={(e) => {
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (rect) {
+              const touch = e.touches[0];
+              setTouchStart({ x: touch.clientX - rect.left, y: touch.clientY - rect.top });
+              setTouchMove({ x: touch.clientX - rect.left, y: touch.clientY - rect.top });
+            }
+          }}
+          onTouchMove={(e) => {
+            e.preventDefault();
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (rect) {
+              const touch = e.touches[0];
+              setTouchMove({ x: touch.clientX - rect.left, y: touch.clientY - rect.top });
+            }
+          }}
+          onTouchEnd={() => {
+            setTouchStart(null);
+            setTouchMove(null);
+          }}
         />
+        {touchStart && touchMove && (
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              left: touchStart.x,
+              top: touchStart.y,
+              transform: 'translate(-50%, -50%)'
+            }}
+          >
+            <div className="w-20 h-20 rounded-full border-2 border-primary/30 bg-background/20 flex items-center justify-center">
+              <div
+                className="w-8 h-8 rounded-full bg-primary/60"
+                style={{
+                  transform: `translate(${Math.max(-30, Math.min(30, touchMove.x - touchStart.x))}px, ${Math.max(-30, Math.min(30, touchMove.y - touchStart.y))}px)`
+                }}
+              />
+            </div>
+          </div>
+        )}
         {!gameRunning && !gameOver && !showLevelUp && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
             <div className="text-center">
@@ -1164,7 +1248,7 @@ return (
         )}
       </div>
       <div className="text-sm text-muted-foreground">
-        Controls: WASD or Arrow Keys to move • Auto-attack nearby enemies
+        Controls: WASD or Arrow Keys • Touch and drag to move • Auto-attack nearby enemies
         {devModeActive && " • Press ` (backtick) to open Dev Menu"}
       </div>
       <LevelUpModal
