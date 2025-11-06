@@ -1,6 +1,6 @@
-export type PlayerShape = "circle" | "square" | "triangle" | "hexagon" | "star" | "diamond";
+export type PlayerShape = "circle" | "square" | "triangle" | "hexagon" | "star" | "diamond" | "pentagon" | "octagon" | "cross" | "crescent" | "gear" | "heart";
 
-export type AuraType = "none" | "blue" | "purple" | "fire" | "ice" | "lightning" | "rainbow" | "god" | "hardcore";
+export type AuraType = "none" | "blue" | "purple" | "fire" | "ice" | "lightning" | "rainbow" | "god" | "hardcore" | "shadow" | "cosmic" | "toxic" | "holy" | "blood" | "storm" | "void" | "celestial" | "cursed";
 
 export interface StatBuff {
   speed?: number;
