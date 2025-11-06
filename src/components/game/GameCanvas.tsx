@@ -88,6 +88,8 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const [enemiesToSpawn, setEnemiesToSpawn] = useState(5);
   const [waveTransition, setWaveTransition] = useState(false);
   const [bossSpawned, setBossSpawned] = useState(false);
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
+  const [touchMove, setTouchMove] = useState<{ x: number; y: number } | null>(null);
   const lastAttackRef = useRef(0);
   const animationRef = useRef<number>();
 const enemySpawnRef = useRef<number>(0);
@@ -292,10 +294,27 @@ const hardcoreUnlockTriggered = useRef(false);
         let newX = prev.x;
         let newY = prev.y;
 
+        // Keyboard movement
         if (keys.has("w") || keys.has("arrowup")) newY -= prev.speed;
         if (keys.has("s") || keys.has("arrowdown")) newY += prev.speed;
         if (keys.has("a") || keys.has("arrowleft")) newX -= prev.speed;
         if (keys.has("d") || keys.has("arrowright")) newX += prev.speed;
+
+        // Touch movement
+        if (touchStart && touchMove) {
+          const dx = touchMove.x - touchStart.x;
+          const dy = touchMove.y - touchStart.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (distance > 10) { // Dead zone
+            const normalizedDx = dx / distance;
+            const normalizedDy = dy / distance;
+            const moveAmount = Math.min(distance / 30, 1); // Scale movement
+            
+            newX += normalizedDx * prev.speed * moveAmount;
+            newY += normalizedDy * prev.speed * moveAmount;
+          }
+        }
 
         newX = Math.max(prev.radius, Math.min(CANVAS_WIDTH - prev.radius, newX));
         newY = Math.max(prev.radius, Math.min(CANVAS_HEIGHT - prev.radius, newY));
@@ -1041,6 +1060,33 @@ const hardcoreUnlockTriggered = useRef(false);
         ctx.fillText("⚠️ BOSS INCOMING ⚠️", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
       }
 
+      // Draw virtual joystick for touch input
+      if (touchStart) {
+        // Draw joystick base
+        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+        ctx.beginPath();
+        ctx.arc(touchStart.x, touchStart.y, 50, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Draw joystick indicator
+        if (touchMove) {
+          const dx = touchMove.x - touchStart.x;
+          const dy = touchMove.y - touchStart.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const maxDistance = 40;
+          const clampedDistance = Math.min(distance, maxDistance);
+          const angle = Math.atan2(dy, dx);
+          
+          const indicatorX = touchStart.x + Math.cos(angle) * clampedDistance;
+          const indicatorY = touchStart.y + Math.sin(angle) * clampedDistance;
+          
+          ctx.fillStyle = "rgba(0, 255, 255, 0.6)";
+          ctx.beginPath();
+          ctx.arc(indicatorX, indicatorY, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       animationRef.current = requestAnimationFrame(gameLoop);
     };
 
@@ -1051,7 +1097,7 @@ const hardcoreUnlockTriggered = useRef(false);
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [gameRunning, showLevelUp, gameOver, keys, player, enemies, projectiles, shoot, spawnEnemy]);
+  }, [gameRunning, showLevelUp, gameOver, keys, player, enemies, projectiles, shoot, spawnEnemy, touchStart, touchMove]);
 
   const handleUpgradeSelect = (upgradeFn: (p: Player) => Player) => {
     setPlayer(upgradeFn);
@@ -1153,6 +1199,30 @@ return (
           height={CANVAS_HEIGHT}
           className="border-2 border-primary rounded-lg"
           style={{ boxShadow: "var(--shadow-neon-cyan)" }}
+          onTouchStart={(e) => {
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (rect) {
+              const touch = e.touches[0];
+              const x = touch.clientX - rect.left;
+              const y = touch.clientY - rect.top;
+              setTouchStart({ x, y });
+              setTouchMove({ x, y });
+            }
+          }}
+          onTouchMove={(e) => {
+            e.preventDefault();
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (rect && touchStart) {
+              const touch = e.touches[0];
+              const x = touch.clientX - rect.left;
+              const y = touch.clientY - rect.top;
+              setTouchMove({ x, y });
+            }
+          }}
+          onTouchEnd={() => {
+            setTouchStart(null);
+            setTouchMove(null);
+          }}
         />
         {!gameRunning && !gameOver && !showLevelUp && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
@@ -1164,7 +1234,7 @@ return (
         )}
       </div>
       <div className="text-sm text-muted-foreground">
-        Controls: WASD or Arrow Keys to move • Auto-attack nearby enemies
+        Controls: WASD or Arrow Keys to move • Touch and drag to move • Auto-attack nearby enemies
         {devModeActive && " • Press ` (backtick) to open Dev Menu"}
       </div>
       <LevelUpModal
