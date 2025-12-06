@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Player } from "@/types/game";
-import { Zap, Heart, Skull, TrendingUp, Users, Bomb, Shield } from "lucide-react";
+import { Zap, Heart, Skull, TrendingUp, Users, Bomb, Shield, Unlock } from "lucide-react";
 
 interface DevMenuProps {
   isOpen: boolean;
@@ -15,6 +15,7 @@ interface DevMenuProps {
   onSpawnEnemies: (count: number) => void;
   onClearEnemies: () => void;
   onAddCoins: (amount: number) => void;
+  onUnlockAll?: () => void;
 }
 
 const DevMenu = ({ 
@@ -24,7 +25,8 @@ const DevMenu = ({
   onUpdatePlayer,
   onSpawnEnemies,
   onClearEnemies,
-  onAddCoins 
+  onAddCoins,
+  onUnlockAll
 }: DevMenuProps) => {
   const [enemyCount, setEnemyCount] = useState(10);
   const [coinAmount, setCoinAmount] = useState(1000);
@@ -190,6 +192,20 @@ const DevMenu = ({
               </Button>
             </div>
           </div>
+
+          {/* Unlock All */}
+          {onUnlockAll && (
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold text-primary">Unlockables</h3>
+              <Button
+                onClick={onUnlockAll}
+                className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 hover:from-purple-700 hover:via-pink-700 hover:to-orange-600"
+              >
+                <Unlock className="w-4 h-4 mr-2" />
+                Unlock All Skins & Auras
+              </Button>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

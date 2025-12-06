@@ -22,9 +22,10 @@ interface GameCanvasProps {
   onHardcoreAuraUnlock?: () => void;
   onGodAuraUnlock?: () => void;
   devModeActive?: boolean;
+  onUnlockAll?: () => void;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false, onUnlockAll }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   // Apply skin and aura buffs to initial player
@@ -1258,6 +1259,7 @@ return (
           onSpawnEnemies={handleDevSpawnEnemies}
           onClearEnemies={handleDevClearEnemies}
           onAddCoins={handleDevAddCoins}
+          onUnlockAll={onUnlockAll}
         />
       )}
     </div>

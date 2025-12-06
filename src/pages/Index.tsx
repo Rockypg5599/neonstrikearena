@@ -155,8 +155,8 @@ const Index = () => {
   const handleDevModeActivate = () => {
     setDevModeActive(true);
     setHardcoreUnlocked(true);
-    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond"];
-    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore"];
+    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart"];
+    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed"];
     
     setShopState(prev => ({ 
       ...prev, 
@@ -167,6 +167,23 @@ const Index = () => {
     toast({
       title: "🔥 Developer Mode Active",
       description: "All features unlocked + 10,000 coins + Dev Menu enabled!",
+    });
+  };
+
+  const handleUnlockAll = () => {
+    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart"];
+    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed"];
+    
+    setSecretSkinUnlocked(true);
+    setHardcoreUnlocked(true);
+    setShopState(prev => ({ 
+      ...prev, 
+      purchasedSkins: allSkins,
+      purchasedAuras: allAuras,
+    }));
+    toast({
+      title: "✨ All Unlocked!",
+      description: "All skins and auras have been unlocked!",
     });
   };
 
@@ -202,6 +219,7 @@ const Index = () => {
               onHardcoreAuraUnlock={handleHardcoreAuraUnlock}
               onGodAuraUnlock={handleGodAuraUnlock}
               devModeActive={devModeActive}
+              onUnlockAll={handleUnlockAll}
             />
           </div>
         )}
