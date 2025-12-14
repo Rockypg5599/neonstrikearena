@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Play, HelpCircle, ShoppingBag, Sparkles, Coins, Skull, Settings } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DevLogin from "./DevLogin";
 import { AuraType } from "@/types/shop";
 
@@ -15,12 +15,31 @@ interface MainMenuProps {
   hardcoreUnlocked: boolean;
   equippedAura: AuraType;
   onDevModeActivate: () => void;
+  onCursedUnlock?: () => void;
 }
 
-const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, onOpenSettings, coins, hardcoreUnlocked, equippedAura, onDevModeActivate }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onShowHelp, onSecretUnlock, onOpenSkinShop, onOpenAuraShop, onOpenSettings, coins, hardcoreUnlocked, equippedAura, onDevModeActivate, onCursedUnlock }: MainMenuProps) => {
   const [nClicked, setNClicked] = useState(false);
   const [aClicked, setAClicked] = useState(false);
   const [showDevLogin, setShowDevLogin] = useState(false);
+  const [secretTyped, setSecretTyped] = useState("");
+
+  // Listen for secret codes typed on main menu
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      const newTyped = (secretTyped + e.key.toUpperCase()).slice(-10);
+      setSecretTyped(newTyped);
+      
+      // CURSED unlock - type "CURSED"
+      if (newTyped.endsWith("CURSED") && onCursedUnlock) {
+        onCursedUnlock();
+        setSecretTyped("");
+      }
+    };
+
+    window.addEventListener("keypress", handleKeyPress);
+    return () => window.removeEventListener("keypress", handleKeyPress);
+  }, [secretTyped, onCursedUnlock]);
 
   const handleLetterClick = (letter: 'n' | 'a') => {
     if (letter === 'n') {

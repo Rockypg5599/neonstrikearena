@@ -28,10 +28,15 @@ const AURAS: Aura[] = [
   { id: "storm", name: "Thunder Fury", type: "storm", price: 700, description: "Electric blue storm", buff: { attackSpeed: 1.35, speed: 1.1 } },
   { id: "void", name: "Void Embrace", type: "void", price: 800, description: "Black hole energy", buff: { damage: 1.4 } },
   { id: "celestial", name: "Celestial Harmony", type: "celestial", price: 1000, description: "Stars and galaxies", buff: { speed: 1.2, health: 1.2, xpMultiplier: 1.3 } },
-  { id: "rainbow", name: "Rainbow Soul", type: "rainbow", price: 0, description: "Secret unlock only", buff: { xpMultiplier: 1.5 } },
-  { id: "god", name: "Divine Power", type: "god", price: 0, description: "God Mode exclusive", buff: { speed: 1.5, damage: 1.5, health: 1.5 } },
+  // Secret auras - require special unlocks
+  { id: "rainbow", name: "Rainbow Soul", type: "rainbow", price: 0, description: "Click L-H-E-D in main menu", buff: { xpMultiplier: 1.5 } },
+  { id: "god", name: "Divine Power", type: "god", price: 0, description: "Activate God Mode in-game", buff: { speed: 1.5, damage: 1.5, health: 1.5 } },
   { id: "hardcore", name: "Hardcore Champion", type: "hardcore", price: 0, description: "Survive 100 waves in Hardcore", buff: { damage: 1.3, xpMultiplier: 1.25 } },
-  { id: "cursed", name: "Cursed Ascension", type: "cursed", price: 0, description: "Secret unlock - Maximum Risk", buff: { damage: 1.5, xpMultiplier: 1.4 } },
+  { id: "cursed", name: "Cursed Ascension", type: "cursed", price: 0, description: "Type 'CURSED' in main menu", buff: { damage: 1.5, xpMultiplier: 1.4 } },
+  { id: "glitch", name: "Glitch Matrix", type: "glitch", price: 0, description: "Die 50 times total", buff: { attackSpeed: 1.5, speed: 1.3 } },
+  { id: "eternal", name: "Eternal Guardian", type: "eternal", price: 0, description: "Reach level 50 in one run", buff: { health: 1.6, xpMultiplier: 1.3 } },
+  { id: "phoenix", name: "Phoenix Flame", type: "phoenix", price: 0, description: "Kill 1000 enemies total", buff: { damage: 1.4, health: 1.4 } },
+  { id: "necro", name: "Necromancer", type: "necro", price: 0, description: "Survive with 1 HP 10 times", buff: { damage: 1.6, attackSpeed: 1.4 } },
 ];
 
 const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura, onClose }: AuraShopProps) => {
@@ -55,6 +60,10 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
       god: { fill: "url(#god-gradient)", rings: ["url(#god-gradient)"], gradientId: "god" },
       hardcore: { fill: "url(#hardcore-gradient)", rings: ["url(#hardcore-gradient)"], gradientId: "hardcore" },
       cursed: { fill: "url(#cursed-gradient)", rings: ["url(#cursed-gradient)"], gradientId: "cursed" },
+      glitch: { fill: "url(#glitch-gradient)", rings: ["url(#glitch-gradient)"], gradientId: "glitch" },
+      eternal: { fill: "url(#eternal-gradient)", rings: ["url(#eternal-gradient)"], gradientId: "eternal" },
+      phoenix: { fill: "url(#phoenix-gradient)", rings: ["url(#phoenix-gradient)"], gradientId: "phoenix" },
+      necro: { fill: "url(#necro-gradient)", rings: ["url(#necro-gradient)"], gradientId: "necro" },
     };
 
     const config = colorConfig[type];
@@ -87,6 +96,28 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
             <stop offset="0%" stopColor="#440044" />
             <stop offset="50%" stopColor="#ff0000" />
             <stop offset="100%" stopColor="#000000" />
+          </linearGradient>
+          <linearGradient id="glitch-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#00ff00" />
+            <stop offset="25%" stopColor="#ff00ff" />
+            <stop offset="50%" stopColor="#00ffff" />
+            <stop offset="75%" stopColor="#ff0000" />
+            <stop offset="100%" stopColor="#00ff00" />
+          </linearGradient>
+          <linearGradient id="eternal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="50%" stopColor="#88ddff" />
+            <stop offset="100%" stopColor="#ffffff" />
+          </linearGradient>
+          <linearGradient id="phoenix-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ff4400" />
+            <stop offset="50%" stopColor="#ffff00" />
+            <stop offset="100%" stopColor="#ff4400" />
+          </linearGradient>
+          <linearGradient id="necro-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#00ff00" />
+            <stop offset="50%" stopColor="#000000" />
+            <stop offset="100%" stopColor="#880088" />
           </linearGradient>
           <filter id={`aura-glow-${type}`}>
             <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
@@ -135,8 +166,8 @@ const AuraShop = ({ coins, purchasedAuras, equippedAura, onBuyAura, onEquipAura,
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-6">
           {AURAS.filter((aura) => {
-            const isSecretAura = aura.type === "rainbow" || aura.type === "god" || aura.type === "hardcore" || aura.type === "cursed";
-            return !isSecretAura || purchasedAuras.includes(aura.id);
+            const secretAuras = ["rainbow", "god", "hardcore", "cursed", "glitch", "eternal", "phoenix", "necro"];
+            return !secretAuras.includes(aura.type) || purchasedAuras.includes(aura.id);
           }).map((aura) => {
             const isPurchased = purchasedAuras.includes(aura.id);
             const isEquipped = equippedAura === aura.type;

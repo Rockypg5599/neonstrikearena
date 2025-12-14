@@ -13,6 +13,11 @@ const SKIN_BUFFS: Record<PlayerShape, StatBuff> = {
   crescent: { speed: 1.15, xpMultiplier: 1.15 },
   gear: { attackSpeed: 1.35 },
   heart: { health: 1.4 },
+  // Secret skins
+  skull: { damage: 1.5, health: 0.8 }, // Glass cannon
+  infinity: { xpMultiplier: 2, speed: 1.1 }, // XP master
+  phoenix: { health: 1.3, damage: 1.3 }, // Balanced power
+  crown: { speed: 1.3, damage: 1.3, health: 1.3 }, // Ultimate
 };
 
 const AURA_BUFFS: Record<AuraType, StatBuff> = {
@@ -34,6 +39,11 @@ const AURA_BUFFS: Record<AuraType, StatBuff> = {
   void: { damage: 1.4 },
   celestial: { speed: 1.2, health: 1.2, xpMultiplier: 1.3 },
   cursed: { damage: 1.5, xpMultiplier: 1.4 },
+  // Secret auras
+  glitch: { attackSpeed: 1.5, speed: 1.3 }, // Speed demon
+  eternal: { health: 1.6, xpMultiplier: 1.3 }, // Tank mode
+  phoenix: { damage: 1.4, health: 1.4 }, // Rebirth power
+  necro: { damage: 1.6, attackSpeed: 1.4 }, // Death dealer
 };
 
 export const getSkinBuff = (shape: PlayerShape): StatBuff => {

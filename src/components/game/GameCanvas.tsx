@@ -23,9 +23,10 @@ interface GameCanvasProps {
   onGodAuraUnlock?: () => void;
   devModeActive?: boolean;
   onUnlockAll?: () => void;
+  onGameEnd?: (kills: number, level: number, survivedLowHp: boolean) => void;
 }
 
-const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false, onUnlockAll }: GameCanvasProps) => {
+const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedSkin = "circle", equippedAura = "none", isHardcoreMode = false, onHardcoreAuraUnlock, onGodAuraUnlock, devModeActive = false, onUnlockAll, onGameEnd }: GameCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   // Apply skin and aura buffs to initial player
@@ -95,7 +96,8 @@ const GameCanvas = ({ onBackToMenu, secretSkin = false, onCoinsEarned, equippedS
   const animationRef = useRef<number>();
 const enemySpawnRef = useRef<number>(0);
 const hardcoreUnlockTriggered = useRef(false);
-
+const killCount = useRef(0);
+const survivedLowHp = useRef(false);
   const spawnEnemy = useCallback((isBoss: boolean = false) => {
     const side = Math.floor(Math.random() * 4);
     let x = 0, y = 0;
@@ -499,10 +501,12 @@ const hardcoreUnlockTriggered = useRef(false);
             
             const newHealth = p.health - proj.damage;
             if (newHealth <= 0) {
+              onGameEnd?.(killCount.current, p.level, survivedLowHp.current);
               setGameOver(true);
               setGameRunning(false);
               return { ...p, health: 0 };
             }
+            if (newHealth <= p.maxHealth * 0.1) survivedLowHp.current = true;
             return { ...p, health: newHealth };
           });
           return false;
@@ -555,10 +559,12 @@ const hardcoreUnlockTriggered = useRef(false);
             
             const newHealth = prev.health - 0.5;
             if (newHealth <= 0) {
+              onGameEnd?.(killCount.current, prev.level, survivedLowHp.current);
               setGameOver(true);
               setGameRunning(false);
               return { ...prev, health: 0 };
             }
+            if (newHealth <= prev.maxHealth * 0.1) survivedLowHp.current = true;
             return { ...prev, health: newHealth };
           });
         }
