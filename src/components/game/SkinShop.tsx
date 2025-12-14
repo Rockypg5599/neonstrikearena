@@ -26,6 +26,11 @@ const SKINS: Skin[] = [
   { id: "crescent", name: "Moon Slice", shape: "crescent", price: 500, color: "#8888ff", buff: { speed: 1.15, xpMultiplier: 1.15 } },
   { id: "gear", name: "Machina Core", shape: "gear", price: 600, color: "#aaaaaa", buff: { attackSpeed: 1.35 } },
   { id: "heart", name: "Eternal Heart", shape: "heart", price: 800, color: "#ff2288", buff: { health: 1.4 } },
+  // Secret skins - require special unlocks
+  { id: "skull", name: "Death Dealer", shape: "skull", price: 0, color: "#880000", buff: { damage: 1.5, health: 0.8 } },
+  { id: "infinity", name: "Infinite Loop", shape: "infinity", price: 0, color: "#00ffff", buff: { xpMultiplier: 2, speed: 1.1 } },
+  { id: "phoenix", name: "Rising Phoenix", shape: "phoenix", price: 0, color: "#ff4400", buff: { health: 1.3, damage: 1.3 } },
+  { id: "crown", name: "Royal Crown", shape: "crown", price: 0, color: "#ffdd00", buff: { speed: 1.3, damage: 1.3, health: 1.3 } },
 ];
 
 const SkinShop = ({ coins, purchasedSkins, equippedSkin, onBuySkin, onEquipSkin, onClose }: SkinShopProps) => {
@@ -120,6 +125,63 @@ const SkinShop = ({ coins, purchasedSkins, equippedSkin, onBuySkin, onEquipSkin,
             opacity="0.8"
           />
         );
+      case "skull":
+        return (
+          <g>
+            <circle cx={centerX} cy={centerY - size / 8} r={size / 2.5} fill={color} opacity="0.8" />
+            <rect x={centerX - size / 4} y={centerY + size / 8} width={size / 2} height={size / 4} rx="2" fill={color} opacity="0.8" />
+            <circle cx={centerX - size / 6} cy={centerY - size / 6} r={size / 8} fill="hsl(var(--background))" />
+            <circle cx={centerX + size / 6} cy={centerY - size / 6} r={size / 8} fill="hsl(var(--background))" />
+            <polygon points={`${centerX},${centerY + size / 12} ${centerX - size / 12},${centerY + size / 6} ${centerX + size / 12},${centerY + size / 6}`} fill="hsl(var(--background))" />
+          </g>
+        );
+      case "infinity":
+        return (
+          <path
+            d={`M ${centerX},${centerY} 
+                C ${centerX - size / 4},${centerY - size / 3} ${centerX - size / 2},${centerY - size / 3} ${centerX - size / 2},${centerY}
+                C ${centerX - size / 2},${centerY + size / 3} ${centerX - size / 4},${centerY + size / 3} ${centerX},${centerY}
+                C ${centerX + size / 4},${centerY - size / 3} ${centerX + size / 2},${centerY - size / 3} ${centerX + size / 2},${centerY}
+                C ${centerX + size / 2},${centerY + size / 3} ${centerX + size / 4},${centerY + size / 3} ${centerX},${centerY}`}
+            fill="none"
+            stroke={color}
+            strokeWidth="6"
+            opacity="0.8"
+          />
+        );
+      case "phoenix":
+        return (
+          <g>
+            <polygon 
+              points={`${centerX},${centerY - size / 2} ${centerX + size / 3},${centerY} ${centerX + size / 5},${centerY + size / 2} ${centerX - size / 5},${centerY + size / 2} ${centerX - size / 3},${centerY}`} 
+              fill={color} 
+              opacity="0.8" 
+            />
+            <polygon 
+              points={`${centerX - size / 3},${centerY - size / 6} ${centerX - size / 2},${centerY - size / 3} ${centerX - size / 4},${centerY}`} 
+              fill={color} 
+              opacity="0.6" 
+            />
+            <polygon 
+              points={`${centerX + size / 3},${centerY - size / 6} ${centerX + size / 2},${centerY - size / 3} ${centerX + size / 4},${centerY}`} 
+              fill={color} 
+              opacity="0.6" 
+            />
+          </g>
+        );
+      case "crown":
+        return (
+          <g>
+            <polygon 
+              points={`${centerX - size / 2},${centerY + size / 4} ${centerX - size / 2},${centerY - size / 6} ${centerX - size / 4},${centerY} ${centerX},${centerY - size / 2} ${centerX + size / 4},${centerY} ${centerX + size / 2},${centerY - size / 6} ${centerX + size / 2},${centerY + size / 4}`} 
+              fill={color} 
+              opacity="0.8" 
+            />
+            <circle cx={centerX - size / 4} cy={centerY - size / 6} r={size / 12} fill={color} />
+            <circle cx={centerX} cy={centerY - size / 2.5} r={size / 10} fill={color} />
+            <circle cx={centerX + size / 4} cy={centerY - size / 6} r={size / 12} fill={color} />
+          </g>
+        );
     }
   };
 
@@ -142,7 +204,10 @@ const SkinShop = ({ coins, purchasedSkins, equippedSkin, onBuySkin, onEquipSkin,
           </div>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-6">
-          {SKINS.map((skin) => {
+          {SKINS.filter((skin) => {
+            const isSecretSkin = ["skull", "infinity", "phoenix", "crown"].includes(skin.id);
+            return !isSecretSkin || purchasedSkins.includes(skin.id);
+          }).map((skin) => {
             const isPurchased = purchasedSkins.includes(skin.id);
             const isEquipped = equippedSkin === skin.shape;
             const canAfford = coins >= skin.price;

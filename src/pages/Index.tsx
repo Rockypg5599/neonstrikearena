@@ -17,6 +17,20 @@ const Index = () => {
   const [hardcoreUnlocked, setHardcoreUnlocked] = useState(false);
   const [isHardcoreMode, setIsHardcoreMode] = useState(false);
   const [devModeActive, setDevModeActive] = useState(false);
+  
+  // Achievement tracking for secret unlocks
+  const [stats, setStats] = useState(() => {
+    const saved = localStorage.getItem("gameStats");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return { deaths: 0, totalKills: 0, lowHpSurvives: 0, maxLevel: 0 };
+      }
+    }
+    return { deaths: 0, totalKills: 0, lowHpSurvives: 0, maxLevel: 0 };
+  });
+  
   const [shopState, setShopState] = useState<ShopState>({
     coins: 0,
     purchasedSkins: ["circle"],
@@ -53,6 +67,77 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem("gameSettings", JSON.stringify(settings));
   }, [settings]);
+
+  // Save stats to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem("gameStats", JSON.stringify(stats));
+  }, [stats]);
+
+  // Check for achievement-based unlocks
+  const checkAchievementUnlocks = (newStats: typeof stats) => {
+    // Glitch aura - Die 50 times
+    if (newStats.deaths >= 50 && !shopState.purchasedAuras.includes("glitch")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "glitch"],
+      }));
+      toast({
+        title: "🔧 Glitch Matrix Unlocked!",
+        description: "Die 50 times - You've earned the Glitch aura!",
+      });
+    }
+    
+    // Phoenix aura - Kill 1000 enemies
+    if (newStats.totalKills >= 1000 && !shopState.purchasedAuras.includes("phoenix")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "phoenix"],
+        purchasedSkins: [...prev.purchasedSkins, "phoenix"],
+      }));
+      toast({
+        title: "🔥 Phoenix Rising!",
+        description: "Kill 1000 enemies - Phoenix skin & aura unlocked!",
+      });
+    }
+    
+    // Necro aura - Survive with 1 HP 10 times
+    if (newStats.lowHpSurvives >= 10 && !shopState.purchasedAuras.includes("necro")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "necro"],
+        purchasedSkins: [...prev.purchasedSkins, "skull"],
+      }));
+      toast({
+        title: "💀 Necromancer Awakens!",
+        description: "Survive with 1 HP 10 times - Skull skin & Necro aura unlocked!",
+      });
+    }
+    
+    // Eternal aura - Reach level 50
+    if (newStats.maxLevel >= 50 && !shopState.purchasedAuras.includes("eternal")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "eternal"],
+        purchasedSkins: [...prev.purchasedSkins, "infinity"],
+      }));
+      toast({
+        title: "♾️ Eternal Guardian!",
+        description: "Reach level 50 - Infinity skin & Eternal aura unlocked!",
+      });
+    }
+    
+    // Crown skin - Reach level 100
+    if (newStats.maxLevel >= 100 && !shopState.purchasedSkins.includes("crown")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedSkins: [...prev.purchasedSkins, "crown"],
+      }));
+      toast({
+        title: "👑 Royal Achievement!",
+        description: "Reach level 100 - Crown skin unlocked!",
+      });
+    }
+  };
 
   const handleStartGame = (hardcore: boolean = false) => {
     setIsHardcoreMode(hardcore);
@@ -119,6 +204,30 @@ const Index = () => {
     }
   };
 
+  const handleCursedUnlock = () => {
+    if (!shopState.purchasedAuras.includes("cursed")) {
+      setShopState(prev => ({
+        ...prev,
+        purchasedAuras: [...prev.purchasedAuras, "cursed"],
+      }));
+      toast({
+        title: "🔮 Cursed Ascension!",
+        description: "You typed the forbidden word... Cursed aura unlocked!",
+      });
+    }
+  };
+
+  const handleGameEnd = (kills: number, level: number, survivedLowHp: boolean) => {
+    const newStats = {
+      deaths: stats.deaths + 1,
+      totalKills: stats.totalKills + kills,
+      lowHpSurvives: survivedLowHp ? stats.lowHpSurvives + 1 : stats.lowHpSurvives,
+      maxLevel: Math.max(stats.maxLevel, level),
+    };
+    setStats(newStats);
+    checkAchievementUnlocks(newStats);
+  };
+
   const handleEquipSkin = (shape: PlayerShape) => {
     setShopState(prev => ({ ...prev, equippedSkin: shape }));
     toast({ description: "Skin equipped!" });
@@ -155,8 +264,8 @@ const Index = () => {
   const handleDevModeActivate = () => {
     setDevModeActive(true);
     setHardcoreUnlocked(true);
-    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart"];
-    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed"];
+    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart", "skull", "infinity", "phoenix", "crown"];
+    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed", "glitch", "eternal", "phoenix", "necro"];
     
     setShopState(prev => ({ 
       ...prev, 
@@ -171,8 +280,8 @@ const Index = () => {
   };
 
   const handleUnlockAll = () => {
-    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart"];
-    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed"];
+    const allSkins = ["circle", "square", "triangle", "hexagon", "star", "diamond", "pentagon", "octagon", "cross", "crescent", "gear", "heart", "skull", "infinity", "phoenix", "crown"];
+    const allAuras = ["none", "blue", "purple", "fire", "ice", "lightning", "rainbow", "god", "hardcore", "shadow", "cosmic", "toxic", "holy", "blood", "storm", "void", "celestial", "cursed", "glitch", "eternal", "phoenix", "necro"];
     
     setSecretSkinUnlocked(true);
     setHardcoreUnlocked(true);
@@ -204,12 +313,13 @@ const Index = () => {
             hardcoreUnlocked={hardcoreUnlocked}
             equippedAura={shopState.equippedAura}
             onDevModeActivate={handleDevModeActivate}
+            onCursedUnlock={handleCursedUnlock}
           />
         )}
         
         {gameState === "playing" && (
           <div className="flex flex-col items-center gap-6">
-            <GameCanvas 
+          <GameCanvas 
               onBackToMenu={handleBackToMenu} 
               secretSkin={secretSkinUnlocked}
               onCoinsEarned={handleCoinsEarned}
@@ -220,6 +330,7 @@ const Index = () => {
               onGodAuraUnlock={handleGodAuraUnlock}
               devModeActive={devModeActive}
               onUnlockAll={handleUnlockAll}
+              onGameEnd={handleGameEnd}
             />
           </div>
         )}
