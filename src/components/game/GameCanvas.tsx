@@ -455,6 +455,9 @@ const survivedLowHp = useRef(false);
               const newHealth = enemy.health - finalDamage;
               
               if (newHealth <= 0) {
+                // Track kill for achievements
+                killCount.current++;
+                
                 // Spawn power-up at enemy location
                 spawnPowerUp(enemy.x, enemy.y);
                 
